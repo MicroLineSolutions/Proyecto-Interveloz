@@ -70,10 +70,10 @@ S16 — Restrictions (user, binding): implement no full users, advanced auth, en
 
 ## Tasks
 
-T1 — Inline (parent): root scaffolding — `.gitignore`, `.env.example`, root `docker-compose.yml` (db + backend + frontend, healthchecks, env wiring), drive-access sanity check. Status: DONE (2026-10-28: three files written; Docker daemon was down at check time — starting Docker Desktop, untested until T5). Commit: feat(root) unit.
-T2 — Delegated direct (writer reason: parallel unit #1 — backend, disjoint surface): full backend scaffold per S2–S6, S9–S11. Status: DONE with parent fixes (2026-10-28: worker wrote 31 files; parent fixed compile errors — `org.flowable.task.api.Task` import, Boot 4 test package rename `org.springframework.boot.webmvc.test.autoconfigure`; image builds green). Commit: feat(backend) unit.
-T3 — Delegated direct (writer reason: parallel unit #2 — frontend, disjoint surface): Vite React TS app per S12, API service matching S4 contract. Status: DONE (2026-10-28: 18 files; `tsc -b && vite build` green inside container — TypeScript resolved to 5.9.3; page + `/api` proxy reachable in runtime). Commit: feat(frontend) unit.
-T4 — Inline (parent): docs per S13 + AGENTS.md rewrite with verified commands. Status: DONE (2026-10-28: README.md, docs/architecture.md, ADR-0001..0007; AGENTS.md replaced with verified facts). Commit: docs unit.
+T1 — Inline (parent): root scaffolding — `.gitignore`, `.env.example`, root `docker-compose.yml` (db + backend + frontend, healthchecks, env wiring), drive-access sanity check. Status: DONE (2026-10-28) — commit `3548a4b`.
+T2 — Delegated direct (writer reason: parallel unit #1 — backend, disjoint surface): full backend scaffold per S2–S6, S9–S11. Status: DONE with parent fixes (2026-10-28: worker wrote 31 files; parent fixed compile errors — `org.flowable.task.api.Task` import, Boot 4 test package rename `org.springframework.boot.webmvc.test.autoconfigure`; image builds green). Commit: `64fff0c`.
+T3 — Delegated direct (writer reason: parallel unit #2 — frontend, disjoint surface): Vite React TS app per S12, API service matching S4 contract. Status: DONE (2026-10-28: 18 files; `tsc -b && vite build` green inside container — TypeScript resolved to 5.9.3; page + `/api` proxy reachable in runtime). Commit: `92682b4`.
+T4 — Inline (parent): docs per S13 + AGENTS.md rewrite with verified commands. Status: DONE (2026-10-28: README.md, docs/architecture.md, ADR-0001..0007; AGENTS.md replaced with verified facts). Commit: `f62263f`.
 T5 — Inline (parent): end-to-end verification per S14 + test strategy change. Status: DONE (2026-10-28). Evidence below in Log L5–L7.
 
 ## Log
