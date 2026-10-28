@@ -1,0 +1,14 @@
+# Defaults target the compose network/db so tests work in Docker regardless of
+# env inheritance quirks; env vars still override (S5-style config).
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:db}:${DB_PORT:5432}/${DB_NAME:interveloz_test}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USER:interveloz}
+    password: ${DB_PASSWORD:interveloz}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+flowable:
+  database-schema-update: true

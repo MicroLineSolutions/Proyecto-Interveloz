@@ -1,0 +1,10 @@
+# Dedicated test image: runs the full Maven test suite against a real
+# PostgreSQL instance provided by the compose network (service db).
+# Java 21, same toolchain as the production build stage.
+FROM maven:3.9-eclipse-temurin-21
+WORKDIR /build
+# Copy the POM first so dependency downloads are cached as an image layer.
+COPY pom.xml .
+RUN mvn -q dependency:go-offline
+COPY src ./src
+CMD ["mvn", "-q", "test"]

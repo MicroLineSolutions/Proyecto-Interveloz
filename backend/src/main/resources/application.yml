@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: interveloz-backend
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:interveloz}
+    username: ${DB_USER:interveloz}
+    password: ${DB_PASSWORD:interveloz}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+flowable:
+  database-schema-update: true
+server:
+  port: 8080
+logging:
+  level:
+    org.flowable: INFO
