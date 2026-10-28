@@ -1,0 +1,75 @@
+name: interveloz
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: interveloz-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-interveloz}
+      POSTGRES_USER: ${DB_USER:-interveloz}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-interveloz}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-interveloz} -d ${DB_NAME:-interveloz}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: interveloz-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-interveloz}
+      DB_USER: ${DB_USER:-interveloz}
+      DB_PASSWORD: ${DB_PASSWORD:-interveloz}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: interveloz-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_ORIGIN: http://backend:8080
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    # NOTE: no bind mounts from the host here. This repo lives on a network
+    # drive (Z:), and Docker Desktop cannot bind-mount SMB/network paths, so
+    # hot-reload-from-host is not possible: the dev server runs from the files
+    # baked into the image. Rebuild with `docker compose build frontend` after
+    # frontend source changes (dependency layer stays cached).
+
+  # Test-only service: runs the backend Maven suite against the real db.
+  # Activate with: docker compose --profile test run --rm backend-test
+  backend-test:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.test
+    profiles: ["test"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: interveloz_test
+      DB_USER: ${DB_USER:-interveloz}
+      DB_PASSWORD: ${DB_PASSWORD:-interveloz}
+
+volumes:
+  db-data:
