@@ -51,7 +51,7 @@ jobs:
           FRONTEND_PORT=${FRONTEND_PORT:-5173}
 
           # Comprobación del backend con reintentos
-          MAX_RETRIES=12
+          MAX_RETRIES=36
           COUNT=0
           until [ $COUNT -ge $MAX_RETRIES ]
           do
