@@ -3,6 +3,9 @@ backend/target/
 frontend/dist/
 frontend/node_modules/
 
+# Local cache / agent data
+.atl/
+
 # Environment secrets (never commit real credentials)
 .env
 
