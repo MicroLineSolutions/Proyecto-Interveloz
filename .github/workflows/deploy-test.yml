@@ -1,0 +1,86 @@
+name: Deploy to Test Server
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-test-server
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy:
+    name: Validate and Deploy
+    runs-on: [self-hosted, linux, interveloz-test]
+
+    env:
+      ENV_FILE: /opt/interveloz/.env
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify environment file exists
+        run: |
+          if [ ! -f "$ENV_FILE" ]; then
+            echo "Error: El archivo de configuración $ENV_FILE no existe en el servidor."
+            echo "Cree el archivo con las variables requeridas antes de ejecutar el despliegue."
+            exit 1
+          fi
+
+      - name: Run backend integration tests
+        run: |
+          docker compose --env-file "$ENV_FILE" --profile test run --build --rm backend-test
+
+      - name: Build and update containers
+        run: |
+          docker compose --env-file "$ENV_FILE" build
+          docker compose --env-file "$ENV_FILE" up -d --remove-orphans
+
+      - name: Post-deployment health checks
+        run: |
+          echo "Verificando salud de los servicios..."
+
+          # Leer puertos desde el archivo .env de forma segura
+          BACKEND_PORT=$(grep -E '^BACKEND_PORT=' "$ENV_FILE" | cut -d'=' -f2 | tr -d '"' | tr -d "'")
+          BACKEND_PORT=${BACKEND_PORT:-8080}
+
+          FRONTEND_PORT=$(grep -E '^FRONTEND_PORT=' "$ENV_FILE" | cut -d'=' -f2 | tr -d '"' | tr -d "'")
+          FRONTEND_PORT=${FRONTEND_PORT:-5173}
+
+          # Comprobación del backend con reintentos
+          MAX_RETRIES=12
+          COUNT=0
+          until [ $COUNT -ge $MAX_RETRIES ]
+          do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:${BACKEND_PORT}/api/health" || true)
+            if [ "$STATUS" -eq 200 ]; then
+              # Verificar también que el JSON reporte UP
+              HEALTH_JSON=$(curl -s "http://localhost:${BACKEND_PORT}/api/health" || true)
+              if echo "$HEALTH_JSON" | grep -q '"status":"UP"'; then
+                echo "Backend HTTP /api/health reporta estado OK (200) y status UP."
+                break
+              fi
+            fi
+            echo "Esperando backend... (intento $((COUNT+1))/$MAX_RETRIES)"
+            COUNT=$((COUNT+1))
+            sleep 5
+          done
+
+          if [ $COUNT -eq $MAX_RETRIES ]; then
+            echo "Error: El backend no responde correctamente en /api/health tras $MAX_RETRIES intentos."
+            docker compose --env-file "$ENV_FILE" logs --tail=100 backend
+            exit 1
+          fi
+
+          # Comprobación del frontend
+          FRONTEND_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:${FRONTEND_PORT}/" || true)
+          if [ "$FRONTEND_STATUS" -ne 200 ]; then
+            echo "Error: El frontend no responde en el puerto ${FRONTEND_PORT} (HTTP $FRONTEND_STATUS)."
+            docker compose --env-file "$ENV_FILE" logs --tail=100 frontend
+            exit 1
+          fi
+
+          echo "Despliegue verificado con éxito."
