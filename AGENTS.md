@@ -1,43 +1,71 @@
 # AGENTS.md — Interveloz
 
-Instructions for AI coding agents (OpenCode and similar) working in this repository. Non-obvious context only — general advice lives nowhere here.
+Instrucciones para agentes de código con IA (OpenCode y similares) que trabajen en este repositorio. Solo contexto no explícito — aquí no hay consejos generales.
 
-## Status
+## Estado
 
-Enterprise platform base (stage 1, no business features yet): Spring Boot 4 backend + Flowable 8 BPMN + PostgreSQL 18 + React 19/Vite frontend, all built and run in Docker Compose. See `README.md`, `docs/architecture.md` and `docs/decisions/` for the full picture; odd work-stage log in `odd/tasks/`.
+Base de plataforma empresarial (etapa 1, aún sin funcionalidades de negocio): backend Spring Boot 4 + Flowable 8 BPMN + PostgreSQL 18 + frontend React 19/Vite, todo construido y ejecutado en Docker Compose. Consulta `README.md`, `docs/architecture.md` y `docs/decisions/` para obtener el panorama completo; el registro de etapas de trabajo ODD está en `odd/tasks/`.
 
-## Environment quirks (verified, this host)
+## Reglas de Despliegue y Control de Versiones
 
-- The repo lives on a **network drive (`Z:` = SMB/UNC)**. Docker Desktop **cannot bind-mount network paths** — mounts from this repo arrive EMPTY inside containers. Therefore: no host-source bind mounts (no frontend hot-reload; rebuild with `docker compose build frontend`), and DB initialization scripts in `/docker-entrypoint-initdb.d` are unreliable here (`scripts/db-init-test.ps1` uses `docker exec` instead). If the repo moves to a local disk, bind mounts become available again.
-- No local JDK, no Maven: never call `java`, `mvn`, `javac` locally; everything compiles inside Docker (`maven:3.9-eclipse-temurin-21` build stage).
-- PowerShell execution policy blocks unsigned scripts: `npm*.ps1` and repo scripts need `powershell -ExecutionPolicy Bypass -File ...` or `npm.cmd` instead of `npm`.
-- Git needs a `safe.directory` exception for this share (UNC-path owner mismatch; configured once in the global config).
+**Estas reglas son obligatorias para cualquier agente que opere en este repositorio:**
 
-## Verified developer commands
+1. **Commit local no implica deployment**
+   - Los commits locales son parte del desarrollo normal.
+   - Un agente puede crear commits autorizados durante la implementación de tareas.
+   - El deployment solo ocurre cuando se hace push a `main` en el repositorio remoto.
+
+2. **Push a `main` implica deployment automático al servidor de pruebas**
+   - El workflow `.github/workflows/deploy-test.yml` se dispara automáticamente en `push` a `main`.
+   - El despliegue se ejecuta en el self-hosted runner del servidor de pruebas.
+   - No hay confirmación adicional: el push *es* la autorización de despliegue.
+
+3. **Ningún agente debe hacer push sin autorización explícita del usuario**
+   - Un agente puede preparar commits, pero **nunca** ejecutar `git push` sin que el usuario lo autorice expresamente.
+   - La autorización debe ser verbal/explícita en la conversación ("haz push", "autorizo el push", etc.).
+
+4. **Ningún agente debe ejecutar manualmente un deployment sin autorización explícita**
+   - No invocar `workflow_dispatch` vía API/CLI.
+   - No ejecutar `docker compose` u otros comandos de despliegue en el servidor.
+   - El deployment automático (push a main) o manual (usuario en UI de GitHub) son los únicos caminos válidos.
+
+5. **Secretos y credenciales**
+   - Nunca almacenar contraseñas, tokens, claves SSH, `.env` real, credenciales PostgreSQL o GitHub en el repositorio.
+   - El archivo `.env` del servidor reside en `/opt/interveloz/.env` y **no** se versiona.
+   - El `.gitignore` ya excluye `.env`; mantener esa regla.
+
+## Particularidades del entorno (verificadas en este host)
+
+- El repositorio reside en una **unidad de red (`Z:` = SMB/UNC)**. Docker Desktop **no puede realizar montajes bind de rutas de red** — los montajes desde este repositorio llegan VACÍOS dentro de los contenedores. Por lo tanto: no hay montajes bind de código fuente del host (sin recarga en caliente del frontend; reconstruir con `docker compose build frontend`), y los scripts de inicialización de BD en `/docker-entrypoint-initdb.d` no son fiables aquí (`scripts/db-init-test.ps1` utiliza `docker exec` en su lugar). Si el repositorio se traslada a un disco local, los montajes bind volverán a estar disponibles.
+- Sin JDK local, sin Maven: nunca ejecutes `java`, `mvn` o `javac` localmente; todo se compila dentro de Docker (etapa de construcción `maven:3.9-eclipse-temurin-21`).
+- La política de ejecución de PowerShell bloquea scripts no firmados: los scripts `npm*.ps1` y los del repositorio requieren `powershell -ExecutionPolicy Bypass -File ...` o `npm.cmd` en lugar de `npm`.
+- Git requiere una excepción `safe.directory` para este recurso compartido (discrepancia de propietario de la ruta UNC; configurada una sola vez en la configuración global).
+
+## Comandos de desarrollo verificados
 
 ```powershell
 docker compose up -d                          # db + backend + frontend
-docker compose build backend                  # rebuild backend (Maven/Docker layer cache makes re-builds fast)
-docker compose build frontend                 # rebuild frontend after source changes
-docker compose logs -f backend                # follow logs
-powershell -ExecutionPolicy Bypass -File scripts/db-init-test.ps1   # idempotent, creates interveloz_test
-docker compose --profile test run --build --rm backend-test         # full backend suite vs real PostgreSQL (exit 0 = green)
-docker compose down -v                        # stop AND wipe the db-data volume (destructive)
+docker compose build backend                  # reconstruir backend (el caché de capas de Maven/Docker agiliza las reconstrucciones)
+docker compose build frontend                 # reconstruir frontend tras cambios en el código fuente
+docker compose logs -f backend                # seguir registros (logs)
+powershell -ExecutionPolicy Bypass -File scripts/db-init-test.ps1   # idempotent, crea interveloz_test
+docker compose --profile test run --build --rm backend-test         # suite completa de backend contra PostgreSQL real (salida 0 = correcto)
+docker compose down -v                        # detener Y eliminar el volumen db-data (destructivo)
 ```
 
-- Backend tests run in the dedicated `backend-test` compose service against real PostgreSQL, NOT H2 — Flowable 8's schema scripts are incompatible with Boot 4's managed H2 (`IDENTITY` type; see ADR-0006). Do not reintroduce H2 for full-context tests.
-- Runtime image build runs with `-DskipTests` on purpose (the Docker build stage cannot reach the db container). Tests live in `backend-test`.
-- `docker compose run` does NOT rebuild a changed image unless `--build` is passed — stale-image failures look like config weirdness.
-- Frontend build check: `docker run --rm --network none interveloz-frontend npm run build` (tsc strict + vite).
+- Las pruebas de backend se ejecutan en el servicio dedicado `backend-test` de compose contra PostgreSQL real, NO H2 — los scripts de esquema de Flowable 8 son incompatibles con el H2 gestionado de Boot 4 (tipo `IDENTITY`; ver ADR-0006). No reintroducir H2 para pruebas de contexto completo.
+- La construcción de la imagen de tiempo de ejecución se ejecuta intencionadamente con `-DskipTests` (la etapa de construcción de Docker no puede alcanzar el contenedor de la BD). Las pruebas residen en `backend-test`.
+- `docker compose run` NO reconstruye una imagen modificada a menos que se pase `--build` — los fallos por imágenes desactualizadas parecen problemas de configuración.
+- Verificación de construcción del frontend: `docker run --rm --network none interveloz-frontend npm run build` (tsc strict + vite).
 
-## Version pairing (constrained)
+## Emparejamiento de versiones (restringido)
 
-Flowable OSS 8.0.0 requires Spring Boot 4 / Framework 7 (Boot 3 support dropped) and was built against 4.0.x — keep `spring-boot-starter-parent 4.0.x` until a Flowable service pack explicitly supports 4.1. Java 21. Versions documented in ADR-0002; do not bump silently.
+Flowable OSS 8.0.0 requiere Spring Boot 4 / Framework 7 (se retiró el soporte para Boot 3) y fue construido contra 4.0.x — mantener `spring-boot-starter-parent 4.0.x` hasta que un paquete de servicio de Flowable admita explícitamente 4.1. Java 21. Versiones documentadas en ADR-0002; no actualizar sin aviso.
 
-## Conventions that differ from defaults
+## Convenciones que difieren de las predeterminadas
 
-- API surface is small and typed: all in/out through DTO records; error shape is fixed `{"timestamp","status","error","message","path"}` via the single `@RestControllerAdvice`. Do not bypass `services` in controllers (no repository access, no Flowable access).
-- Business data must never live in Flowable tables: entities go to `entity/` + Spring Data repositories; Flowable owns only its `ACT_*` schema; process keys/constants live in `workflow/`.
-- Spring Security is deliberately `permitAll` stateless in this stage (ADR-0004) — flag any deployment-facing work as requiring real auth first.
-- Demo BPMN process `demoReview` is the technical proof of the whole chain; keep `src/main/resources/processes/` as the home of process definitions.
-- DB config is env-only (`DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD`); never hardcode secrets.
+- La superficie de la API es pequeña y tipada: todas las entradas/salidas son a través de registros DTO; la estructura de error es fija `{"timestamp","status","error","message","path"}` mediante el único `@RestControllerAdvice`. No omitir los `services` en los controladores (sin acceso a repositorios, sin acceso a Flowable).
+- Los datos de negocio nunca deben residir en las tablas de Flowable: las entidades van a `entity/` + repositorios de Spring Data; Flowable solo posee su esquema `ACT_*`; las claves/constantes de proceso residen en `workflow/`.
+- Spring Security es intencionadamente stateless con `permitAll` en esta etapa (ADR-0004) — señalar cualquier trabajo orientado a despliegue como requiriente de autenticación real previa.
+- El proceso BPMN de demostración `demoReview` es la prueba técnica de toda la cadena; mantener `src/main/resources/processes/` como la ubicación de las definiciones de procesos.
+- La configuración de la BD se realiza únicamente por variables de entorno (`DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD`); nunca hardcodear credenciales o secretos.
