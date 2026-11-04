@@ -18,6 +18,12 @@ PostgreSQL → Spring Boot 4 (REST + Security + JPA + Flowable BPMN) → React (
 
 Detalles y justificación de cada elección: `docs/decisions/`.
 
+## Modelo de desarrollo
+
+El proyecto se desarrolla de forma **iterativa, incremental y guiada por especificación**: primero se documenta qué debe hacer el sistema —con criterios de aceptación ejecutables— y después se escribe el código que lo cumple. **La documentación es la fuente de verdad.** Si el código no cumple lo especificado, se corrige el código; si la especificación estaba mal, se vuelve a diseño antes de tocar el código. Cada ciclo entrega una porción terminada y verificada de punta a punta.
+
+Norma completa y vinculante: [`docs/process/development-model.md`](docs/process/development-model.md). Mapa operativo del arnés (agentes, subagentes, skills, verificación y gates): [`docs/process/workflow.md`](docs/process/workflow.md). Reglas para agentes: [`AGENTS.md`](AGENTS.md).
+
 ## Requisitos
 
 Solo se necesitan: **Docker Desktop** (o Motor Docker + Compose) y **Git**.
@@ -105,7 +111,7 @@ backend/    Spring Boot (config/controller/dto/entity/repository/service/workflo
 frontend/   React + TypeScript + Vite (components/pages/layouts/services/hooks/types)
 docker/     scripts de inicialización de la base de datos
 scripts/    utilidades para operadores
-docs/       arquitectura + decisiones (ADRs)
+docs/       arquitectura, decisiones (ADRs) y modelo de desarrollo
 odd/        registro de trabajo por etapas (metadatos del agente, no se lanzan en producción)
 ```
 

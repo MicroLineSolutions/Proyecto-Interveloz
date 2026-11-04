@@ -8,7 +8,7 @@ WORKDIR /build
 COPY pom.xml .
 RUN mvn -q dependency:go-offline
 COPY src ./src
-RUN mvn -q package -DskipTests
+RUN mvn -q package -Dmaven.test.skip=true
 
 # Stage 2: runtime with JRE only.
 FROM eclipse-temurin:21-jre-alpine

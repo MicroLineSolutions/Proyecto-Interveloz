@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El stack incluye Spring Security, pero el usuario excluyó expresamente "usuarios completos" y "autenticación avanzada" de esta primera etapa. Aún así, la base debe已经有 el filtro de seguridad puesto para no improvisarlo después.
+El stack incluye Spring Security, pero el usuario excluyó expresamente "usuarios completos" y "autenticación avanzada" de esta primera etapa. Aún así, la base **debe tener ya** el filtro de seguridad puesto para no improvisarlo después.
 
 ## Decisión
 

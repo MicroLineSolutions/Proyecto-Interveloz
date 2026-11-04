@@ -6,6 +6,26 @@ Instrucciones para agentes de código con IA (OpenCode y similares) que trabajen
 
 Base de plataforma empresarial (etapa 1, aún sin funcionalidades de negocio): backend Spring Boot 4 + Flowable 8 BPMN + PostgreSQL 18 + frontend React 19/Vite, todo construido y ejecutado en Docker Compose. Consulta `README.md`, `docs/architecture.md` y `docs/decisions/` para obtener el panorama completo; el registro de etapas de trabajo ODD está en `odd/tasks/`.
 
+## Modelo de Desarrollo (obligatorio)
+
+**El proyecto se desarrolla de forma iterativa, incremental y guiada por especificación.** Norma completa: [`docs/process/development-model.md`](docs/process/development-model.md).
+
+**Mapa operativo del arnés** — agentes, subagentes, skills, niveles de verificación, disparadores de delegación y gates humanos: [`docs/process/workflow.md`](docs/process/workflow.md). **Lectura obligatoria antes de delegar, revisar o iniciar un incremento.** Antes de asumir que sigue vigente, verificar el estado real (§12 de ese documento).
+
+Todo agente que implemente en este repositorio cumple estas reglas:
+
+1. **Especificación primero.** Ningún cambio de comportamiento se implementa sin una regla escrita (`S#`) con criterio de aceptación ejecutable, redactada **antes** de la primera línea de código de ese incremento.
+2. **La documentación es la fuente de verdad.** El código es su consecuencia verificable. Si código y especificación discrepan, el defecto está en el código salvo que se demuestre lo contrario por triaje (§4).
+3. **Co-locación.** La especificación vive en la misma rama que el código que la cumple, y la documentación de lo que cambia se actualiza en el mismo incremento. Prohibido en commits huérfanos, ramas paralelas o documentos externos: una especificación que no es ancestro del código no existe.
+4. **Un fallo de verificación no autoriza un parche.** Primero se clasifica la causa: **A** la especificación estaba mal → volver a diseño y corregir el `S#` antes del código; **B** el código se desvió → corregir solo el código; **C** la prueba mide otra cosa → corregir solo la prueba. La causa se registra. Prohibido cambiar especificación y código en el mismo paso para dejar una prueba en verde, y prohibido deshabilitar pruebas que estorban.
+5. **Corte vertical.** Cada incremento atraviesa la cadena completa (base de datos → backend → API → frontend). No se entregan capas aisladas ni "el backend ya está, falta el frontend".
+6. **Sin evidencia ejecutable no está terminado.** El cierre exige demostrar el flujo funcionando con peticiones reales y estado persistido real. Documentos, diseños o suites verdes no sustituyen esa demostración.
+7. **Incremento acotado.** Una funcionalidad o un cambio de comportamiento por iteración; si no entra, se recorta el alcance.
+8. **Se arranca desde verde.** No se empieza un incremento con build, suite o entorno roto: primero se restaura.
+9. **Sin cascada disfrazada.** Prohibido planificar etapas cuyo único entregable sean documentos sin software. La especificación se escribe primero, pero por incremento y junto al código, nunca como una fase que se aleja del software que la verifica.
+10. **Alcance honesto.** Lo que no se puede demostrar funcionando se reduce hasta que pueda. Nunca se marca como completo lo que no se verificó.
+11. **El flujo se consulta, no se improvisa.** Antes de delegar a un subagente, pedir un review o declarar un incremento cerrado, revisar `docs/process/workflow.md`. Si el arnés instalado no coincide con lo que ese documento describe, se actualiza el documento antes de seguir.
+
 ## Reglas de Despliegue y Control de Versiones
 
 **Estas reglas son obligatorias para cualquier agente que opere en este repositorio:**
@@ -69,3 +89,9 @@ Flowable OSS 8.0.0 requiere Spring Boot 4 / Framework 7 (se retiró el soporte p
 - Spring Security es intencionadamente stateless con `permitAll` en esta etapa (ADR-0004) — señalar cualquier trabajo orientado a despliegue como requiriente de autenticación real previa.
 - El proceso BPMN de demostración `demoReview` es la prueba técnica de toda la cadena; mantener `src/main/resources/processes/` como la ubicación de las definiciones de procesos.
 - La configuración de la BD se realiza únicamente por variables de entorno (`DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD`); nunca hardcodear credenciales o secretos.
+
+## Preferencias de comunicación
+
+- **Idioma**: Español neutral, sin regionalismos ni acentos.
+- **Artefactos tecnicos**: Espanol neutral sin acentos (codigo, comentarios, UI, documentacion, commits, pruebas).
+- Toda la comunicacion con el usuario debe ser en espanol neutral sin acentos.

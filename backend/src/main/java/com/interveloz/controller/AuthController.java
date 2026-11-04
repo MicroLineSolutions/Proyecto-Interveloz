@@ -1,0 +1,73 @@
+package com.interveloz.controller;
+
+import com.interveloz.dto.ApiError;
+import com.interveloz.security.JwtUtil;
+import com.interveloz.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtil jwtUtil;
+    private final AuthService authService;
+
+    public AuthController(AuthenticationManager authenticationManager, JwtUtil jwtUtil, AuthService authService) {
+        this.authenticationManager = authenticationManager;
+        this.jwtUtil = jwtUtil;
+        this.authService = authService;
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.email(), request.password())
+            );
+            UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+            String token = jwtUtil.generateToken(userDetails.getUsername(), "");
+            // Extract fullName from user entity
+            var user = authService.findByEmail(userDetails.getUsername());
+            token = jwtUtil.generateToken(user.getEmail(), user.getFullName());
+            return ResponseEntity.ok(new LoginResponse(token));
+        } catch (BadCredentialsException e) {
+            return ResponseEntity.status(401).body(new ApiError(
+                    java.time.Instant.now().toString(),
+                    401,
+                    "Unauthorized",
+                    "Credenciales inválidas",
+                    httpRequest.getRequestURI()
+            ));
+        }
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<?> me(Authentication authentication, HttpServletRequest httpRequest) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).body(new ApiError(
+                    java.time.Instant.now().toString(),
+                    401,
+                    "Unauthorized",
+                    "Token inválido o ausente",
+                    httpRequest.getRequestURI()
+            ));
+        }
+        String email = authentication.getName();
+        var user = authService.findByEmail(email);
+        return ResponseEntity.ok(new MeResponse(user.getEmail(), user.getFullName()));
+    }
+
+    public record LoginRequest(String email, String password) {}
+    public record LoginResponse(String token) {}
+    public record MeResponse(String email, String fullName) {}
+}

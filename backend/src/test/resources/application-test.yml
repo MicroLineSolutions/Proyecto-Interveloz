@@ -8,7 +8,9 @@ spring:
     password: ${DB_PASSWORD:interveloz}
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: create-drop
     open-in-view: false
+  flyway:
+    enabled: false
 flowable:
   database-schema-update: true

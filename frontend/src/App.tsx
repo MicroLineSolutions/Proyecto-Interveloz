@@ -1,10 +1,45 @@
-import { MainLayout } from './layouts/MainLayout';
-import { IntegrationPage } from './pages/IntegrationPage';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { LoginPage } from './pages/LoginPage';
+import { DashboardLayout } from './layouts/DashboardLayout';
+import { DashboardPage } from './pages/DashboardPage';
 
+interface PrivateRouteProps {
+  children: React.ReactNode;
+}
+
+function PrivateRoute({ children }: PrivateRouteProps): React.ReactNode {
+  const token = localStorage.getItem('interveloz_jwt');
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
+
+/**
+ * App shell: router with login/dashboard pages and a private route guard.
+ *
+ * Routes:
+ * - "/login" → LoginPage (public)
+ * - "/" → DashboardLayout > DashboardPage (protected, redirects to /login if no token)
+ * - "*" → redirect to /login
+ */
 export default function App() {
   return (
-    <MainLayout>
-      <IntegrationPage />
-    </MainLayout>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/"
+          element={
+            <PrivateRoute>
+              <DashboardLayout>
+                <DashboardPage />
+              </DashboardLayout>
+            </PrivateRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
