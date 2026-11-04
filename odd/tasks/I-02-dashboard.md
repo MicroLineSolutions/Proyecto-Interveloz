@@ -139,3 +139,5 @@
 **L1** (2026-11-04): Usuario solicita implementar Dashboard completo basado en mockup Figma (https://plum-aroma-79041094.figma.site/). Análisis del mockup: palette navy/gold, Manrope font, sidebar colapsible, 5 widgets, grid responsive. Decisión: implementar como incremento I-02 vertical completo.
 
 **L2** (2026-11-04): Completado I-02 Dashboard empresarial completo. Todos los specs S1–S12 verificados. Commit único `06fcbc3` incluye I-01 login + I-02 dashboard (5153 líneas). Frontend build OK, Docker rebuild OK, login + dashboard E2E verificado.
+
+**L3** (2026-11-04): Ajustes visuales finales: sidebar colapsible 276px/84px con toggle "Contraer menú", header con barra búsqueda/estados/campana dropdown tareas/menú usuario, grid widgets responsivo 1/2/3/5 cols, 4 stats cards. Commits `b9c52f1` + actualizaciones de `DashboardLayout`, `DashboardPage`, `styles.css`, `TaskDropdown.tsx`, `UserMenuDropdown.tsx`. Todo verificado en Docker.
