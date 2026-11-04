@@ -118,22 +118,24 @@
 
 ## Tasks
 
-| ID | Specs | Ruta | Commit |
-|----|-------|------|--------|
-| T1 | S1, S2 | inline | `feat: I-02 tailwind + manrope setup` |
-| T2 | S3 | delegated (writer) | `feat: I-02 DashboardLayout (sidebar + header)` |
-| T3 | S4 | inline | `feat: I-02 Widget/StatCard base component` |
-| T4 | S5 | delegated (writer) | `feat: I-02 TasksWidget` |
-| T5 | S6 | inline | `feat: I-02 AccountWidget` |
-| T6 | S7 | delegated (writer) | `feat: I-02 SystemHealthWidget` |
-| T7 | S8 | inline | `feat: I-02 DbStatusWidget (mock)` |
-| T8 | S9 | inline | `feat: I-02 ApiStatusWidget (mock)` |
-| T9 | S10 | delegated (writer) | `feat: I-02 DashboardPage compose` |
-| T10 | S11 | inline | `feat: I-02 routing + remove WelcomePage` |
-| T11 | S12 | inline | `feat: I-02 migrate styles to Tailwind` |
+| ID | Specs | Ruta | Commit | Estado |
+|----|-------|------|--------|--------|
+| T1 | S1, S2 | inline | `feat: I-02 tailwind + manrope setup` | ✅ Done |
+| T2 | S3 | delegated (writer) | `feat: I-02 DashboardLayout (sidebar + header)` | ✅ Done |
+| T3 | S4 | inline | `feat: I-02 Widget/StatCard base component` | ✅ Done |
+| T4 | S5 | delegated (writer) | `feat: I-02 TasksWidget` | ✅ Done |
+| T5 | S6 | inline | `feat: I-02 AccountWidget` | ✅ Done |
+| T6 | S7 | delegated (writer) | `feat: I-02 SystemHealthWidget` | ✅ Done |
+| T7 | S8 | inline | `feat: I-02 DbStatusWidget (mock)` | ✅ Done |
+| T8 | S9 | inline | `feat: I-02 ApiStatusWidget (mock)` | ✅ Done |
+| T9 | S10 | delegated (writer) | `feat: I-02 DashboardPage compose` | ✅ Done |
+| T10 | S11 | inline | `feat: I-02 routing + remove WelcomePage` | ✅ Done |
+| T11 | S12 | inline | `feat: I-02 migrate styles to Tailwind` | ✅ Done |
 
 ---
 
 ## Log
 
 **L1** (2026-11-04): Usuario solicita implementar Dashboard completo basado en mockup Figma (https://plum-aroma-79041094.figma.site/). Análisis del mockup: palette navy/gold, Manrope font, sidebar colapsible, 5 widgets, grid responsive. Decisión: implementar como incremento I-02 vertical completo.
+
+**L2** (2026-11-04): Completado I-02 Dashboard empresarial completo. Todos los specs S1–S12 verificados. Commit único `06fcbc3` incluye I-01 login + I-02 dashboard (5153 líneas). Frontend build OK, Docker rebuild OK, login + dashboard E2E verificado.
