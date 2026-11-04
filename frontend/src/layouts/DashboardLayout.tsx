@@ -156,9 +156,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     day: 'numeric',
   });
 
-  // Saludo según hora
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches';
+  // Saludo según hora (ya no se usa, se eliminó el saludo en breadcrumb)
 
   // Breadcrumb items basados en la ruta actual
   const getBreadcrumbItems = (pathname: string) => {
@@ -191,11 +189,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             alt="Interveloz"
             className="h-8 w-auto flex-shrink-0"
           />
-          {!sidebarCollapsed && (
-            <span className="font-bold text-lg text-white transition-opacity duration-200 overflow-hidden whitespace-nowrap">
-              Interveloz
-            </span>
-          )}
         </div>
 
         <nav className="sidebar-nav flex-1 overflow-y-auto overflow-x-hidden px-2 pb-4" aria-label="Menú principal">
@@ -358,40 +351,26 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
         {/* Breadcrumb + Saludo usuario */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-100">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            {/* Breadcrumb */}
-            <nav className="flex items-center gap-2 text-sm" aria-label="Navegación">
-              <Link to="/" className="flex items-center gap-1 text-slate-500 hover:text-navy-900 transition-colors">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          <nav className="flex items-center gap-2 text-sm" aria-label="Navegación">
+            <Link to="/" className="flex items-center gap-1 text-slate-500 hover:text-navy-900 transition-colors">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+              <span>Inicio</span>
+            </Link>
+            {breadcrumbItems.map((item, index) => (
+              <span key={item.path} className="flex items-center gap-2">
+                <svg className="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
-                <span>Inicio</span>
-              </Link>
-              {breadcrumbItems.map((item, index) => (
-                <span key={item.path} className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                  {index === breadcrumbItems.length - 1 ? (
-                    <span className="text-slate-900 font-medium">{item.label}</span>
-                  ) : (
-                    <Link to={item.path} className="text-slate-500 hover:text-navy-900 transition-colors">{item.label}</Link>
-                  )}
-                </span>
-              ))}
-            </nav>
-
-            {/* Saludo usuario */}
-            <div className="flex items-center gap-3">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-semibold text-navy-900">{greeting}</p>
-                <p className="text-xs text-slate-500">{userName}</p>
-              </div>
-              <div className="user-avatar w-10 h-10 rounded-full bg-navy-900 text-white text-sm font-bold flex items-center justify-center border border-gold-500/30">
-                {getInitials(userName)}
-              </div>
-            </div>
-          </div>
+                {index === breadcrumbItems.length - 1 ? (
+                  <span className="text-slate-900 font-medium">{item.label}</span>
+                ) : (
+                  <Link to={item.path} className="text-slate-500 hover:text-navy-900 transition-colors">{item.label}</Link>
+                )}
+              </span>
+            ))}
+          </nav>
         </div>
 
         <main className="main-content flex-1 overflow-y-auto bg-slate-50">

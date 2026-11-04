@@ -147,7 +147,7 @@ export function LoginPage() {
 
           <button
             type="submit"
-            className="btn-primary w-full"
+            className="w-full py-3 px-4 rounded-lg font-medium text-white bg-gold-500 hover:bg-gold-600 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
             disabled={loading}
           >
             {loading ? 'Iniciando sesión…' : 'Iniciar sesión'}

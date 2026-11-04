@@ -1,12 +1,8 @@
-import { TasksWidget } from '../components/TasksWidget';
-import AccountWidget from '../components/AccountWidget';
-import SystemHealthWidget from '../components/SystemHealthWidget';
-import DbStatusWidget from '../components/DbStatusWidget';
-import { ApiStatusWidget } from '../components/ApiStatusWidget';
 import { useAsync } from '../hooks/useAsync';
 import { getHealth, getTasks } from '../services/api';
 import type { HealthResponse, TaskDto } from '../types/api';
 import { StatusBadge } from '../components/StatusBadge';
+import { Widget } from '../components/Widget';
 
 interface StatCardProps {
   title: string;
@@ -33,7 +29,7 @@ function StatCard({ title, value, icon, iconBg, iconColor }: StatCardProps) {
   );
 }
 
-/** Sección de estado del sistema (panel derecho del mockup). */
+/** Sección de estado del sistema (panel derecho del mockup) - versión dark con Widget base. */
 function SystemStatusPanel() {
   const health = useAsync<HealthResponse>(getHealth, true);
 
@@ -45,25 +41,26 @@ function SystemStatusPanel() {
   ];
 
   return (
-    <section className="card h-full">
-      <div className="card-header">
-        <h2 className="card-title">Estado del sistema</h2>
-      </div>
-      <div className="card-body p-6 space-y-4">
+    <Widget
+      title="Estado del sistema"
+      variant="dark"
+      className="h-full"
+    >
+      <div className="w-full space-y-4">
         {health.loading ? (
           <div className="space-y-4">
             {[...Array(4)].map((_, i) => (
               <div key={i} className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-slate-200 animate-pulse" />
+                <div className="w-10 h-10 rounded-lg bg-navy-700/50 animate-pulse" />
                 <div className="flex-1">
-                  <div className="h-4 w-3/4 bg-slate-200 animate-pulse rounded" />
-                  <div className="h-3 w-1/2 bg-slate-200 animate-pulse rounded mt-1" />
+                  <div className="h-4 w-3/4 bg-navy-700/50 animate-pulse rounded" />
+                  <div className="h-3 w-1/2 bg-navy-700/50 animate-pulse rounded mt-1" />
                 </div>
               </div>
             ))}
           </div>
         ) : health.error ? (
-          <div className="text-center text-red-600">Error al cargar estado</div>
+          <div className="text-center text-red-400">Error al cargar estado</div>
         ) : (
           components.map((comp) => {
             const status = health.data?.components?.[comp.key] ?? 'UNKNOWN';
@@ -72,8 +69,8 @@ function SystemStatusPanel() {
               <div key={comp.key} className="flex items-center gap-3">
                 <span className="text-xl">{comp.icon}</span>
                 <div className="flex-1">
-                  <div className="font-medium text-navy-900">{comp.label}</div>
-                  <div className="text-sm text-slate-500">
+                  <div className="font-medium text-white">{comp.label}</div>
+                  <div className="text-sm text-slate-400">
                     {isUp ? 'Operativo' : 'Fuera de servicio'}
                   </div>
                 </div>
@@ -83,7 +80,7 @@ function SystemStatusPanel() {
           })
         )}
       </div>
-    </section>
+    </Widget>
   );
 }
 
@@ -157,28 +154,8 @@ export function DashboardPage() {
   const teamMembers = 24;
   const productivity = 87;
 
-  // Hero greeting
-  const token = localStorage.getItem('interveloz_jwt');
-  let userName = 'Alejandro';
-  if (token) {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      userName = payload.fullName?.split(' ')[0] || 'Alejandro';
-    } catch {
-      // ignore
-    }
-  }
-
   return (
     <div className="space-y-6">
-      {/* Hero section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">Buenos días, {userName}</h1>
-          <p className="text-slate-500 mt-1">Aquí tienes un resumen de tu espacio de trabajo hoy.</p>
-        </div>
-      </div>
-
       {/* Stats cards (4 cards como mockup) */}
       <div className="stats-grid">
         <StatCard
@@ -211,64 +188,16 @@ export function DashboardPage() {
         />
       </div>
 
-      {/* Grid principal: proyectos + sistema + widgets */}
+      {/* Grid principal: proyectos (izq 2/3) + estado sistema (der 1/3) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Columna izquierda: proyectos + widgets (2/3) */}
+        {/* Columna izquierda: proyectos (2/3) */}
         <div className="lg:col-span-2 space-y-6">
           <RecentProjectsTable />
-
-          {/* Widgets en grid responsivo: 1 col <640, 2 col 640-1023, 3 col 1024-1279, 5 col ≥1280 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
-            <TasksWidget />
-            <AccountWidget />
-            <SystemHealthWidget />
-            <DbStatusWidget />
-            <ApiStatusWidget />
-          </div>
         </div>
 
-        {/* Columna derecha: estado del sistema (1/3) */}
+        {/* Columna derecha: estado del sistema (1/3) - dark variant */}
         <div className="space-y-6">
           <SystemStatusPanel />
-
-          {/* Placeholder para más paneles */}
-          <section className="card h-full">
-            <div className="card-header">
-              <h2 className="card-title">Actividad reciente</h2>
-            </div>
-            <div className="card-body p-6 space-y-4">
-              <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
-                <div className="w-8 h-8 rounded-full bg-gold-100 flex items-center justify-center text-gold-600 text-xs">
-                  <svg fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-navy-900">Nuevo proyecto creado</p>
-                  <p className="text-xs text-slate-500">Portal de clientes v2.0 iniciado</p>
-                </div>
-                <span className="text-xs text-slate-400">Hace 2h</span>
-              </div>
-              <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
-                <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 text-xs">
-                  <svg fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-navy-900">Migración BD completada</p>
-                  <p className="text-xs text-slate-500">Versión V1__create_users_table.sql aplicada</p>
-                </div>
-                <span className="text-xs text-slate-400">Hace 5h</span>
-              </div>
-              <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
-                <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-xs">
-                  <svg fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" /></svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-navy-900">Nueva tarea asignada</p>
-                  <p className="text-xs text-slate-500">Revisar integración API pagos</p>
-                </div>
-                <span className="text-xs text-slate-400">Hace 1d</span>
-              </div>
-            </div>
-          </section>
         </div>
       </div>
     </div>
