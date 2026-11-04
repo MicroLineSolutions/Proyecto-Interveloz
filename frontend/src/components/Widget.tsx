@@ -21,6 +21,8 @@ interface WidgetProps {
   error?: string | null;
   /** Clase CSS adicional para el grid (ej. "lg:col-span-2"). */
   className?: string;
+  /** Variante visual: 'light' (fondo blanco) o 'dark' (fondo oscuro). */
+  variant?: 'light' | 'dark';
 }
 
 /** Componente base reutilizable para todos los widgets del dashboard.
@@ -39,6 +41,7 @@ export function Widget({
   loading = false,
   error = null,
   className = '',
+  variant = 'light',
 }: WidgetProps) {
   const statusClass =
     status === 'up' ? 'status-up' : status === 'down' ? 'status-down' : status === 'warning' ? 'status-warning' : 'status-info';
@@ -52,15 +55,22 @@ export function Widget({
           ? 'Advertencia'
           : 'Informativo';
 
+  const isDark = variant === 'dark';
+  const cardClass = isDark ? 'card-dark' : 'card';
+  const titleColor = isDark ? 'text-white' : 'text-navy-900';
+  const subtitleBg = isDark ? 'bg-navy-800/30' : 'bg-slate-50/50';
+  const subtitleText = isDark ? 'text-slate-300' : 'text-slate-500';
+  const valueColor = isDark ? 'text-white' : 'text-navy-900';
+
   return (
-    <section className={`card h-full ${className}`}>
+    <section className={`${cardClass} h-full ${className}`} style={{ backgroundColor: isDark ? 'var(--color-navy-900)' : 'var(--color-white)' }}>
       <div className="card-header">
         <div className="flex items-center gap-2">
           {icon ? <span className="nav-item-icon">{icon}</span> : null}
-          <h2 className="card-title">{title}</h2>
+          <h2 className={`card-title ${titleColor}`}>{title}</h2>
         </div>
         <div className="flex items-center gap-2">
-          {value ? <span className="text-xl font-extrabold text-navy-900">{value}</span> : null}
+          {value ? <span className={`text-xl font-extrabold ${valueColor}`}>{value}</span> : null}
           {status ? (
             <span className={`status-indicator ${statusClass}`}>
               <span className={statusDot} />
@@ -71,14 +81,14 @@ export function Widget({
         </div>
       </div>
       {subtitle && (
-        <div className="px-6 py-1.5 border-b border-slate-100 bg-slate-50/50">
-          <p className="text-xs text-slate-500">{subtitle}</p>
+        <div className={`px-6 py-1.5 border-b ${isDark ? 'border-navy-700' : 'border-slate-100'} ${subtitleBg}`}>
+          <p className={`text-xs ${subtitleText}`}>{subtitle}</p>
         </div>
       )}
-      <div className="card-body">
+      <div className="card-body" style={{ backgroundColor: isDark ? 'var(--color-navy-900)' : 'var(--color-white)' }}>
         {error ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <p className="text-sm text-red-600 mb-2">{error}</p>
+            <p className="text-sm text-red-400 mb-2">{error}</p>
           </div>
         ) : (
           <div
@@ -88,8 +98,8 @@ export function Widget({
           >
             {loading ? (
               <>
-                <div className="w-8 h-8 rounded-full border-4 border-slate-200 border-t-gold-500 animate-spin mb-4" />
-                <p className="text-sm text-slate-500">Cargando…</p>
+                <div className={`w-8 h-8 rounded-full border-4 ${isDark ? 'border-navy-700' : 'border-slate-200'} border-t-gold-500 animate-spin mb-4`} />
+                <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>Cargando…</p>
               </>
             ) : (
               children

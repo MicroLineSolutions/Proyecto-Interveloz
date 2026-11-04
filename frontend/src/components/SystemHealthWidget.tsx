@@ -26,6 +26,7 @@ export default function SystemHealthWidget() {
       value={health.data?.status}
       loading={health.loading}
       error={health.error?.message ?? null}
+      variant="dark"
     >
       <div className="grid grid-cols-2 gap-2 w-full">
         {Object.entries(components).map(([name, componentStatus]) => (

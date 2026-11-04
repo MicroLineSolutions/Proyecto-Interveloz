@@ -80,14 +80,21 @@ export function LoginPage() {
   }
 
   return (
-    <div className="page min-h-screen flex items-center justify-center p-4">
-      <main className="card w-full max-w-md p-8">
-        <h1 className="mb-8 text-2xl font-extrabold text-center text-navy-900">
+    <div className="page min-h-screen flex items-center justify-center p-4 bg-navy-900">
+      <main className="card-dark w-full max-w-md p-8">
+        <div className="flex justify-center mb-8">
+          <img
+            src="/src/assets/images/interveloz-logo-on-dark.png"
+            alt="Interveloz"
+            className="h-10 w-auto"
+          />
+        </div>
+        <h1 className="mb-8 text-2xl font-extrabold text-center text-white">
           Iniciar sesión
         </h1>
         <form onSubmit={handleSubmit} noValidate>
           <div className="mb-4">
-            <label htmlFor="email" className="label">
+            <label htmlFor="email" className="label-dark">
               Email
             </label>
             <input
@@ -95,7 +102,7 @@ export function LoginPage() {
               name="email"
               type="email"
               autoComplete="email"
-              className="input"
+              className="input input-dark"
               value={form.email}
               onChange={handleChange}
               disabled={loading}
@@ -103,14 +110,14 @@ export function LoginPage() {
               aria-describedby={errors.email ? 'email-error' : undefined}
             />
             {errors.email && (
-              <span id="email-error" className="hint text-red-600" role="alert">
+              <span id="email-error" className="hint-dark text-red-400" role="alert">
                 {errors.email}
               </span>
             )}
           </div>
 
           <div className="mb-6">
-            <label htmlFor="password" className="label">
+            <label htmlFor="password" className="label-dark">
               Contraseña
             </label>
             <input
@@ -118,7 +125,7 @@ export function LoginPage() {
               name="password"
               type="password"
               autoComplete="current-password"
-              className="input"
+              className="input input-dark"
               value={form.password}
               onChange={handleChange}
               disabled={loading}
@@ -126,14 +133,14 @@ export function LoginPage() {
               aria-describedby={errors.password ? 'password-error' : undefined}
             />
             {errors.password && (
-              <span id="password-error" className="hint text-red-600" role="alert">
+              <span id="password-error" className="hint-dark text-red-400" role="alert">
                 {errors.password}
               </span>
             )}
           </div>
 
           {errors.submit && (
-            <div className="mb-6 p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-700" role="alert">
+            <div className="mb-6 p-3 bg-red-900/20 border border-red-700/50 rounded-lg text-sm text-red-400" role="alert">
               {errors.submit}
             </div>
           )}
@@ -147,9 +154,9 @@ export function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-8 pt-6 border-t border-slate-200 text-sm text-center text-slate-600">
-          Usuario de prueba: <code className="text-navy-900 font-semibold">admin@interveloz.local</code> /{' '}
-          <code className="text-navy-900 font-semibold">Admin123!</code>
+        <p className="mt-8 pt-6 border-t border-navy-700 text-sm text-center text-slate-400">
+          Usuario de prueba: <code className="text-white font-semibold">admin@interveloz.local</code> /{' '}
+          <code className="text-white font-semibold">Admin123!</code>
         </p>
       </main>
     </div>

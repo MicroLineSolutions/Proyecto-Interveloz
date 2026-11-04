@@ -148,39 +148,66 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   // Ancho del sidebar: 276px expandido / 84px colapsado
   const sidebarWidth = sidebarCollapsed ? 84 : 276;
 
+  // Fecha actual formateada
+  const currentDate = new Date().toLocaleDateString('es-ES', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  // Saludo según hora
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches';
+
+  // Breadcrumb items basados en la ruta actual
+  const getBreadcrumbItems = (pathname: string) => {
+    const segments = pathname.split('/').filter(Boolean);
+    const items: Array<{ label: string; path: string }> = [];
+    let currentPath = '';
+    for (const segment of segments) {
+      currentPath += `/${segment}`;
+      const label = segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
+      items.push({ label, path: currentPath });
+    }
+    return items;
+  };
+
+  const breadcrumbItems = getBreadcrumbItems(location.pathname);
+
   return (
     <div className="page">
       {/* Sidebar: navy oscuro, colapsible 276px/84px */}
       <aside
-        className={`fixed left-0 top-0 h-full bg-navy-900 text-white z-50 flex flex-col transition-all duration-300 ${
+        className={`fixed left-0 top-0 h-full bg-navy-900 text-white z-50 flex flex-col transition-all duration-300 overflow-x-hidden ${
           sidebarOpen ? '' : 'translate-x-[-276px] lg:translate-x-0'
         }`}
         style={{ width: sidebarWidth }}
         aria-label="Navegación principal"
       >
-        <div className="px-4 py-4 border-b border-navy-800 flex items-center justify-between">
-          <div className="w-10 h-10 rounded-lg bg-gold-500 flex items-center justify-center text-navy-900 font-bold flex-shrink-0">
-            <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-            </svg>
-          </div>
+        <div className="px-4 py-4 border-b border-navy-800 flex items-center gap-3">
+          <img
+            src="/src/assets/images/interveloz-logo-on-dark.png"
+            alt="Interveloz"
+            className="h-8 w-auto flex-shrink-0"
+          />
           {!sidebarCollapsed && (
-            <span className="font-bold text-lg text-gold-500 transition-opacity duration-200 overflow-hidden whitespace-nowrap">
+            <span className="font-bold text-lg text-white transition-opacity duration-200 overflow-hidden whitespace-nowrap">
               Interveloz
             </span>
           )}
         </div>
 
-        <nav className="sidebar-nav flex-1 overflow-y-auto px-2 pb-4" aria-label="Menú principal">
+        <nav className="sidebar-nav flex-1 overflow-y-auto overflow-x-hidden px-2 pb-4" aria-label="Menú principal">
           <div className="nav-group">
-            <p className={`nav-group-label text-xs font-bold text-gold-500 uppercase tracking-wider mb-3 px-3 transition-opacity duration-200 ${sidebarCollapsed ? 'opacity-0 invisible' : ''}`}>
+            <p className={`nav-group-label text-xs font-bold text-gold-500 uppercase tracking-wider mb-3 px-2 transition-opacity duration-200 ${sidebarCollapsed ? 'opacity-0 invisible' : ''}`}>
               Navegación
             </p>
             {navItems.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
-                className={`nav-item flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg transition-colors ${
+                className={`nav-item flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg transition-colors truncate ${
                   isActive(item.path)
                     ? 'bg-gold-500 text-navy-900 shadow-sm'
                     : 'text-slate-300 hover:bg-navy-800 hover:text-white'
@@ -190,7 +217,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               >
                 <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>
                 {!sidebarCollapsed && (
-                  <span className="transition-opacity duration-200">{item.label}</span>
+                  <span className="transition-opacity duration-200 truncate">{item.label}</span>
                 )}
               </Link>
             ))}
@@ -245,19 +272,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <div className="hidden lg:flex flex-col">
-              <h1 className="text-xl font-bold text-navy-900">Interveloz</h1>
-              <p className="text-xs text-slate-500">Dashboard empresarial</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            {/* Buscar en el espacio de trabajo */}
-            <div className="relative hidden sm:flex">
+            {/* Buscar en el espacio de trabajo - más ancho */}
+            <div className="relative hidden sm:flex flex-1 max-w-xl">
               <input
                 type="text"
                 placeholder="Buscar en el espacio de trabajo…"
-                className="px-4 py-2 border border-slate-200 rounded-full bg-slate-50 text-sm text-navy-900 focus:ring-2 focus:ring-gold-500 focus:border-transparent outline-none w-64"
+                className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-full bg-slate-50 text-sm text-navy-900 focus:ring-2 focus:ring-gold-500 focus:border-transparent outline-none"
               />
               <svg
                 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
@@ -268,9 +288,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </div>
+          </div>
 
+          <div className="flex items-center gap-3">
             {/* Estados sistema */}
-            <div className="flex items-center gap-3 hidden lg:flex">
+            <div className="flex items-center gap-2 hidden lg:flex">
               <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 rounded-full text-emerald-700 text-xs font-medium border border-emerald-100">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span>Base de datos activa</span>
@@ -279,6 +301,14 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span>Sistema API en línea</span>
               </div>
+            </div>
+
+            {/* Widget fecha */}
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-full text-slate-700 text-sm font-medium border border-slate-100">
+              <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>{currentDate}</span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -325,6 +355,44 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             </div>
           </div>
         </header>
+
+        {/* Breadcrumb + Saludo usuario */}
+        <div className="px-6 py-4 bg-slate-50 border-b border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            {/* Breadcrumb */}
+            <nav className="flex items-center gap-2 text-sm" aria-label="Navegación">
+              <Link to="/" className="flex items-center gap-1 text-slate-500 hover:text-navy-900 transition-colors">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span>Inicio</span>
+              </Link>
+              {breadcrumbItems.map((item, index) => (
+                <span key={item.path} className="flex items-center gap-2">
+                  <svg className="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                  {index === breadcrumbItems.length - 1 ? (
+                    <span className="text-slate-900 font-medium">{item.label}</span>
+                  ) : (
+                    <Link to={item.path} className="text-slate-500 hover:text-navy-900 transition-colors">{item.label}</Link>
+                  )}
+                </span>
+              ))}
+            </nav>
+
+            {/* Saludo usuario */}
+            <div className="flex items-center gap-3">
+              <div className="text-right hidden sm:block">
+                <p className="text-sm font-semibold text-navy-900">{greeting}</p>
+                <p className="text-xs text-slate-500">{userName}</p>
+              </div>
+              <div className="user-avatar w-10 h-10 rounded-full bg-navy-900 text-white text-sm font-bold flex items-center justify-center border border-gold-500/30">
+                {getInitials(userName)}
+              </div>
+            </div>
+          </div>
+        </div>
 
         <main className="main-content flex-1 overflow-y-auto bg-slate-50">
           {children ?? <Outlet />}
