@@ -9,8 +9,8 @@ interface WidgetProps {
   value?: ReactNode;
   /** Subtítulo secundario debajo del valor o título. */
   subtitle?: ReactNode;
-  /** Estado del widget: 'up' | 'down' | 'neutral' | undefined. */
-  status?: 'up' | 'down' | 'neutral';
+  /** Estado del widget: 'up' | 'down' | 'warning' | 'info' | undefined. */
+  status?: 'up' | 'down' | 'warning' | 'info';
   /** Acción opcional (botón) al final del header del widget. */
   action?: ReactNode;
   /** Contenido del cuerpo del widget. */
@@ -19,12 +19,14 @@ interface WidgetProps {
   loading?: boolean;
   /** Mensaje de error opcional. */
   error?: string | null;
+  /** Clase CSS adicional para el grid (ej. "lg:col-span-2"). */
+  className?: string;
 }
 
 /** Componente base reutilizable para todos los widgets del dashboard.
  *
  * Estructura: cabecera con título + valor + estado + acción, y cuerpo con contenido.
- * Usa las clases de diseño del mockup (tarjeta blanca, bordes suaves, sombras).
+ * Usa las clases de diseño del mockup (tarjeta blanca, bordes suaves, sombras, radio 1rem).
  */
 export function Widget({
   title,
@@ -36,26 +38,29 @@ export function Widget({
   children,
   loading = false,
   error = null,
+  className = '',
 }: WidgetProps) {
   const statusClass =
-    status === 'up' ? 'status-up' : status === 'down' ? 'status-down' : 'status-neutral';
-  const statusDot = status === 'up' ? 'dot-up' : status === 'down' ? 'dot-down' : 'dot-neutral';
+    status === 'up' ? 'status-up' : status === 'down' ? 'status-down' : status === 'warning' ? 'status-warning' : 'status-info';
+  const statusDot = status === 'up' ? 'dot-up' : status === 'down' ? 'dot-down' : status === 'warning' ? 'dot-warning' : 'dot-info';
   const statusLabel =
     status === 'up'
       ? 'Operativo'
       : status === 'down'
         ? 'Fuera de servicio'
-        : 'Sin datos';
+        : status === 'warning'
+          ? 'Advertencia'
+          : 'Informativo';
 
   return (
-    <section className="card h-full">
+    <section className={`card h-full ${className}`}>
       <div className="card-header">
         <div className="flex items-center gap-2">
           {icon ? <span className="nav-item-icon">{icon}</span> : null}
           <h2 className="card-title">{title}</h2>
         </div>
         <div className="flex items-center gap-2">
-          {value ? <span className="text-2xl font-extrabold text-navy-900">{value}</span> : null}
+          {value ? <span className="text-xl font-extrabold text-navy-900">{value}</span> : null}
           {status ? (
             <span className={`status-indicator ${statusClass}`}>
               <span className={statusDot} />
@@ -66,7 +71,7 @@ export function Widget({
         </div>
       </div>
       {subtitle && (
-        <div className="px-6 py-1 border-b border-slate-100 bg-slate-50/50">
+        <div className="px-6 py-1.5 border-b border-slate-100 bg-slate-50/50">
           <p className="text-xs text-slate-500">{subtitle}</p>
         </div>
       )}

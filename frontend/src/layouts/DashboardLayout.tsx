@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { logout } from '../services/auth';
+import { useState, useEffect, useRef } from 'react';
+import { Outlet, useLocation, Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
+import { TaskDropdown } from '../components/TaskDropdown';
+import { UserMenuDropdown } from '../components/UserMenuDropdown';
 
 interface NavItem {
   label: string;
@@ -83,22 +84,49 @@ function getInitials(name: string): string {
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const navigate = useNavigate();
+  const [taskDropdownOpen, setTaskDropdownOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const taskDropdownRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
 
   useEffect(() => {
     function handleResize(): void {
-      setSidebarCollapsed(window.innerWidth >= 1024);
       setSidebarOpen(false);
+      setTaskDropdownOpen(false);
+      setUserMenuOpen(false);
     }
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  function handleLogout(): void {
-    logout();
-    navigate('/login');
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent): void {
+      if (taskDropdownRef.current && !taskDropdownRef.current.contains(e.target as Node)) {
+        setTaskDropdownOpen(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+    if (taskDropdownOpen || userMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [taskDropdownOpen, userMenuOpen]);
+
+  function toggleUserMenu(): void {
+    setUserMenuOpen((prev) => !prev);
+  }
+
+  function toggleTaskDropdown(): void {
+    setTaskDropdownOpen((prev) => !prev);
+  }
+
+  function toggleSidebarCollapse(): void {
+    setSidebarCollapsed((prev) => !prev);
+    setSidebarOpen(false);
   }
 
   const token = localStorage.getItem('interveloz_jwt');
@@ -114,51 +142,99 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   }
 
+  const isActive = (path: string): boolean =>
+    location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
+
+  // Ancho del sidebar: 276px expandido / 84px colapsado
+  const sidebarWidth = sidebarCollapsed ? 84 : 276;
+
   return (
     <div className="page">
+      {/* Sidebar: navy oscuro, colapsible 276px/84px */}
+      <aside
+        className={`fixed left-0 top-0 h-full bg-navy-900 text-white z-50 flex flex-col transition-all duration-300 ${
+          sidebarOpen ? '' : 'translate-x-[-276px] lg:translate-x-0'
+        }`}
+        style={{ width: sidebarWidth }}
+        aria-label="Navegación principal"
+      >
+        <div className="px-4 py-4 border-b border-navy-800 flex items-center justify-between">
+          <div className="w-10 h-10 rounded-lg bg-gold-500 flex items-center justify-center text-navy-900 font-bold flex-shrink-0">
+            <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+          </div>
+          {!sidebarCollapsed && (
+            <span className="font-bold text-lg text-gold-500 transition-opacity duration-200 overflow-hidden whitespace-nowrap">
+              Interveloz
+            </span>
+          )}
+        </div>
+
+        <nav className="sidebar-nav flex-1 overflow-y-auto px-2 pb-4" aria-label="Menú principal">
+          <div className="nav-group">
+            <p className={`nav-group-label text-xs font-bold text-gold-500 uppercase tracking-wider mb-3 px-3 transition-opacity duration-200 ${sidebarCollapsed ? 'opacity-0 invisible' : ''}`}>
+              Navegación
+            </p>
+            {navItems.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`nav-item flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg transition-colors ${
+                  isActive(item.path)
+                    ? 'bg-gold-500 text-navy-900 shadow-sm'
+                    : 'text-slate-300 hover:bg-navy-800 hover:text-white'
+                }`}
+                data-testid={`nav-${item.path}`}
+                title={sidebarCollapsed ? item.label : undefined}
+              >
+                <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>
+                {!sidebarCollapsed && (
+                  <span className="transition-opacity duration-200">{item.label}</span>
+                )}
+              </Link>
+            ))}
+          </div>
+        </nav>
+
+        {/* Botón Contraer/Expandir menú en la parte inferior */}
+        <div className="p-2 border-t border-navy-800">
+          <button
+            onClick={toggleSidebarCollapse}
+            className="w-full flex items-center justify-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 rounded-lg hover:bg-navy-800 hover:text-white transition-colors"
+            aria-label={sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'}
+            title={sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'}
+          >
+            <svg
+              className={`w-5 h-5 transition-transform duration-200 flex-shrink-0 ${
+                sidebarCollapsed ? 'rotate-180' : ''
+              }`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+            </svg>
+            {!sidebarCollapsed && (
+              <span className="transition-opacity duration-200">Contraer menú</span>
+            )}
+          </button>
+        </div>
+      </aside>
+
+      {/* Sidebar backdrop (mobile) */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      <aside
-        className={`sidebar transition-all duration-300 ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${sidebarOpen ? '' : 'sidebar-hidden lg:translate-x-0'}`}
-        aria-label="Navegación principal"
-      >
-        <div className="sidebar-header">
-          <div className="w-8 h-8 rounded-lg bg-navy-900 flex items-center justify-center">
-            <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-            </svg>
-          </div>
-          <span className="font-bold text-lg text-navy-900 hidden lg:inline">
-            Interveloz
-          </span>
-        </div>
-
-        <nav className="sidebar-nav" aria-label="Menú principal">
-          <div className="nav-group">
-            <p className="nav-group-label">Principal</p>
-            {navItems.map((item) => (
-              <a
-                key={item.path}
-                href={item.path}
-                className={`nav-item ${location.pathname === item.path ? 'nav-item-active' : ''}`}
-                data-testid={`nav-${item.path}`}
-              >
-                <span className="nav-item-icon">{item.icon}</span>
-                <span className="hidden lg:inline">{item.label}</span>
-              </a>
-            ))}
-          </div>
-        </nav>
-      </aside>
-
-      <div className="main-area">
-        <header className="header-row">
+      {/* Main area */}
+      <div className="main-area flex flex-col min-h-screen" style={{ marginLeft: sidebarWidth }}>
+        {/* Top header (mockup style) */}
+        <header className="header-row px-6 py-4 bg-white border-b border-slate-200 sticky top-0 z-40 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button
               className="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600"
@@ -175,21 +251,82 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             </div>
           </div>
 
-          <div className="user-menu">
-            <div className="user-info">
-              <span className="user-name">{userName}</span>
-              <span className="user-email">{userEmail}</span>
+          <div className="flex items-center gap-4">
+            {/* Buscar en el espacio de trabajo */}
+            <div className="relative hidden sm:flex">
+              <input
+                type="text"
+                placeholder="Buscar en el espacio de trabajo…"
+                className="px-4 py-2 border border-slate-200 rounded-full bg-slate-50 text-sm text-navy-900 focus:ring-2 focus:ring-gold-500 focus:border-transparent outline-none w-64"
+              />
+              <svg
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
             </div>
-            <div className="user-avatar" aria-label="Menú de usuario">
-              {getInitials(userName)}
+
+            {/* Estados sistema */}
+            <div className="flex items-center gap-3 hidden lg:flex">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 rounded-full text-emerald-700 text-xs font-medium border border-emerald-100">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>Base de datos activa</span>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 rounded-full text-emerald-700 text-xs font-medium border border-emerald-100">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>Sistema API en línea</span>
+              </div>
             </div>
-            <button className="btn-secondary hidden sm:inline-flex" onClick={handleLogout}>
-              Cerrar sesión
-            </button>
+
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <button
+                  onClick={toggleTaskDropdown}
+                  className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors relative"
+                  aria-label="Notificaciones"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                  <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full border border-white" />
+                </button>
+                <div ref={taskDropdownRef}>
+                  <TaskDropdown open={taskDropdownOpen} onClose={() => setTaskDropdownOpen(false)} />
+                </div>
+              </div>
+
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  onClick={toggleUserMenu}
+                  className="flex items-center gap-2 ml-2 cursor-pointer"
+                  aria-label="Menú de usuario"
+                >
+                  <div className="hidden sm:flex flex-col items-end text-right">
+                    <span className="text-sm font-semibold text-navy-900">{userName}</span>
+                    <span className="text-xs text-slate-500">{userEmail}</span>
+                  </div>
+                  <div className="user-avatar w-9 h-9 rounded-full bg-navy-900 text-white text-sm font-bold flex items-center justify-center border border-gold-500/30">
+                    {getInitials(userName)}
+                  </div>
+                  <svg className="w-4 h-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <UserMenuDropdown
+                  open={userMenuOpen}
+                  onClose={() => setUserMenuOpen(false)}
+                  userName={userName}
+                  userEmail={userEmail}
+                />
+              </div>
+            </div>
           </div>
         </header>
 
-        <main className="main-content">
+        <main className="main-content flex-1 overflow-y-auto bg-slate-50">
           {children ?? <Outlet />}
         </main>
       </div>
