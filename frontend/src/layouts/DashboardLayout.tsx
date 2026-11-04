@@ -187,7 +187,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <img
             src="/src/assets/images/interveloz-logo-on-dark.png"
             alt="Interveloz"
-            className="h-8 w-auto flex-shrink-0"
+            className="w-[80%] h-auto max-w-[200px] min-w-[40px] flex-shrink-0"
           />
         </div>
 

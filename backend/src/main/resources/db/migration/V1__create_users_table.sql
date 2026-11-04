@@ -21,7 +21,7 @@ INSERT INTO users (id, email, password_hash, full_name, enabled, created_at)
 VALUES (
     gen_random_uuid(),
     'admin@interveloz.local',
-    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+    '$2b$10$RgJoUVMdUMMV9a2DgU/2/uwE13ihEs/Q14eBZ42fkWmAkoIfTydbi',
     'Administrador',
     true,
     now()

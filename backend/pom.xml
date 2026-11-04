@@ -49,10 +49,17 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
-        <!-- Flyway for database migrations -->
+        <!-- Flyway for database migrations: spring-boot-starter-flyway brings
+             spring-boot-starter-jdbc + FlywayAutoConfiguration (Boot 4 requirement) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <!-- PostgreSQL 18 dialect for Flyway 10+ -->
         <dependency>
             <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <scope>runtime</scope>
         </dependency>
         <!-- JWT support -->
         <dependency>
