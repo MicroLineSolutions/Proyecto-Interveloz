@@ -1,7 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Outlet, useLocation, Link } from 'react-router-dom';
 import { TaskDropdown } from '../components/TaskDropdown';
 import { UserMenuDropdown } from '../components/UserMenuDropdown';
+import { UserModal } from '../components/UserModal';
+import { changePassword, getUsers } from '../services/api';
+import { me, type MeResponse } from '../services/auth';
+import { useAsync } from '../hooks/useAsync';
+import type { UserListRequest, UserListResponse, ChangePasswordRequest } from '../types/api';
 
 /** Hook para detectar si estamos en móvil (< lg = 1024px) */
 function useIsMobile(): boolean {
@@ -107,6 +112,8 @@ export function DashboardLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [taskDropdownOpen, setTaskDropdownOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [passwordSelfModalOpen, setPasswordSelfModalOpen] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const taskDropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -141,6 +148,28 @@ export function DashboardLayout() {
     setUserMenuOpen((prev) => !prev);
   }
 
+  function openPasswordSelfModal(): void {
+    setPasswordSelfModalOpen(true);
+    setUserMenuOpen(false);
+  }
+
+  function closePasswordSelfModal(): void {
+    setPasswordSelfModalOpen(false);
+  }
+
+  const handlePasswordSelfSubmit = useCallback(async (data: any) => {
+    if (!currentUserId) return;
+    try {
+      await changePassword(currentUserId, data as ChangePasswordRequest);
+      // Show toast - we need a toast mechanism. For now just alert.
+      alert('Contraseña cambiada correctamente');
+      closePasswordSelfModal();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error al cambiar contraseña';
+      alert(msg);
+    }
+  }, [currentUserId]);
+
   function toggleTaskDropdown(): void {
     setTaskDropdownOpen((prev) => !prev);
   }
@@ -162,6 +191,16 @@ export function DashboardLayout() {
       // ignore
     }
   }
+
+  // Resolver el id del usuario actual para permitir cambio de contraseña propio
+  const usersResult = useAsync<UserListResponse>(() => getUsers({ page: 0, size: 50, sortBy: 'email', sortDir: 'asc', filterEmail: undefined, filterName: undefined, filterEnabled: undefined }), false);
+  useEffect(() => {
+    if (!userEmail || usersResult.loading) return;
+    void usersResult.run().then(() => {
+      const user = usersResult.data?.users.find(u => u.email === userEmail);
+      setCurrentUserId(user?.id ?? null);
+    });
+  }, [userEmail, usersResult.run, usersResult.data]);
 
   const isActive = (path: string): boolean =>
     location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
@@ -369,6 +408,7 @@ export function DashboardLayout() {
                   onClose={() => setUserMenuOpen(false)}
                   userName={userName}
                   userEmail={userEmail}
+                  onChangePassword={openPasswordSelfModal}
                 />
               </div>
             </div>
@@ -403,6 +443,17 @@ export function DashboardLayout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Modal cambiar mi contraseña (self-service) */}
+      <UserModal
+        open={passwordSelfModalOpen}
+        onClose={closePasswordSelfModal}
+        mode="change-password"
+        title="Cambiar mi contraseña"
+        onSubmit={handlePasswordSelfSubmit}
+        loading={false}
+        isSelfChange={true}
+      />
     </div>
   );
 }

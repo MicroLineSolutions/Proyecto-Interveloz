@@ -21,6 +21,64 @@ interface UserModalProps {
   loading?: boolean;
   /** Error opcional. */
   error?: string | null;
+  /** Cuando es true (cambio de propia contraseña), exige currentPassword. Cuando es false (admin), no lo pide. */
+  isSelfChange?: boolean;
+}
+
+/** Input de contraseña con botón mostrar/ocultar. */
+function PasswordInput({
+  id,
+  name,
+  type = 'password',
+  value,
+  onChange,
+  disabled,
+  errors,
+  showPassword,
+  toggleShowPassword,
+  autoComplete,
+}: {
+  id: string;
+  name: string;
+  type?: 'password' | 'text';
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  disabled?: boolean;
+  errors?: string | null;
+  showPassword: boolean;
+  toggleShowPassword: () => void;
+  autoComplete?: string;
+}) {
+  const inputType = showPassword ? 'text' : type;
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        name={name}
+        type={inputType as 'password'}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={onChange}
+        className={`input pr-12 ${errors ? 'border-red-500 focus:ring-red-500' : ''}`}
+        disabled={disabled}
+        aria-invalid={errors ? 'true' : 'false'}
+      />
+      <button
+        type="button"
+        onClick={toggleShowPassword}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+        aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+      >
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {showPassword ? (
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7h9.543c-.376 2.053-1.507 4-3.625 5.825zM18.112 15A10.05 10.05 0 0012 9c-4.478 0-8.268 2.943-9.543 7h9.543c.376-2.053 1.507-4 3.625-5.825zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          ) : (
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          )}
+        </svg>
+      </button>
+    </div>
+  );
 }
 
 /** Modal accesible con focus trap, ESC para cerrar, backdrop click. */
@@ -33,9 +91,12 @@ export function UserModal({
   onSubmit,
   loading = false,
   error = null,
+  isSelfChange = false,
 }: UserModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
+  const initialized = useRef(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -73,7 +134,12 @@ export function UserModal({
 
   // Inicializar formData cuando se abre el modal o cambia el mode
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      initialized.current = false;
+      return;
+    }
+    if (initialized.current) return;
+    initialized.current = true;
 
     if (mode === 'create') {
       setFormData({
@@ -127,7 +193,7 @@ export function UserModal({
         newErrors.fullName = 'Nombre completo no puede estar vacío';
       }
     } else if (mode === 'change-password') {
-      if (!formData.currentPassword) newErrors.currentPassword = 'Contraseña actual es obligatoria';
+      if (isSelfChange && !formData.currentPassword) newErrors.currentPassword = 'Contraseña actual es obligatoria';
       if (!formData.newPassword) newErrors.newPassword = 'Nueva contraseña es obligatoria';
       else if (formData.newPassword.length < 8) newErrors.newPassword = 'Mínimo 8 caracteres';
       else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/.test(formData.newPassword)) {
@@ -157,7 +223,7 @@ export function UserModal({
       } as UpdateUserRequest);
     } else if (mode === 'change-password') {
       onSubmit({
-        currentPassword: formData.currentPassword,
+        currentPassword: isSelfChange ? formData.currentPassword : undefined,
         newPassword: formData.newPassword,
       } as ChangePasswordRequest);
     }
@@ -243,17 +309,17 @@ export function UserModal({
                   Contraseña
                 </label>
                 <div className="relative">
-                  <input
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
-                    autoComplete="new-password"
+                    label="Contraseña"
                     value={formData.password ?? ''}
                     onChange={handleChange}
-                    className={`input pr-10 ${errors.password ? 'border-red-500 focus:ring-red-500' : ''}`}
                     disabled={loading}
-                    aria-invalid={errors.password ? 'true' : 'false'}
-                    aria-describedby={errors.password ? 'password-error' : 'password-hint'}
+                    errors={errors.password ?? null}
+                    showPassword={showPassword}
+                    toggleShowPassword={() => setShowPassword((p) => !p)}
+                    autoComplete="new-password"
                   />
                   <PasswordStrengthMeter password={formData.password ?? ''} />
                 </div>
@@ -267,17 +333,17 @@ export function UserModal({
                 <label htmlFor="confirmPassword" className="label">
                   Confirmar contraseña
                 </label>
-                <input
+                <PasswordInput
                   id="confirmPassword"
                   name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
+                  label="Confirmar contraseña"
                   value={formData.confirmPassword ?? ''}
                   onChange={handleChange}
-                  className={`input ${errors.confirmPassword ? 'border-red-500 focus:ring-red-500' : ''}`}
                   disabled={loading}
-                  aria-invalid={errors.confirmPassword ? 'true' : 'false'}
-                  aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
+                  errors={errors.confirmPassword ?? null}
+                  showPassword={showPassword}
+                  toggleShowPassword={() => setShowPassword((p) => !p)}
+                  autoComplete="new-password"
                 />
                 {errors.confirmPassword && (
                   <span id="confirmPassword-error" className="hint text-red-500" role="alert">{errors.confirmPassword}</span>
@@ -325,40 +391,45 @@ export function UserModal({
 
           {mode === 'change-password' && (
             <>
-              <div>
-                <label htmlFor="currentPassword" className="label">
-                  Contraseña actual
-                </label>
-                <input
-                  id="currentPassword"
-                  name="currentPassword"
-                  type="password"
-                  autoComplete="current-password"
-                  value={formData.currentPassword ?? ''}
-                  onChange={handleChange}
-                  className={`input ${errors.currentPassword ? 'border-red-500 focus:ring-red-500' : ''}`}
-                  disabled={loading}
-                />
-                {errors.currentPassword && (
-                  <span className="hint text-red-500" role="alert">{errors.currentPassword}</span>
-                )}
-              </div>
+              {isSelfChange && (
+                <div>
+                  <label htmlFor="currentPassword" className="label">
+                    Contraseña actual
+                  </label>
+                  <PasswordInput
+                    id="currentPassword"
+                    name="currentPassword"
+                    label="Contraseña actual"
+                    value={formData.currentPassword ?? ''}
+                    onChange={handleChange}
+                    disabled={loading}
+                    errors={errors.currentPassword ?? null}
+                    showPassword={showPassword}
+                    toggleShowPassword={() => setShowPassword((p) => !p)}
+                    autoComplete="current-password"
+                  />
+                  {errors.currentPassword && (
+                    <span className="hint text-red-500" role="alert">{errors.currentPassword}</span>
+                  )}
+                </div>
+              )}
 
               <div>
                 <label htmlFor="newPassword" className="label">
                   Nueva contraseña
                 </label>
                 <div className="relative">
-                  <input
+                  <PasswordInput
                     id="newPassword"
                     name="newPassword"
-                    type="password"
-                    autoComplete="new-password"
+                    label="Nueva contraseña"
                     value={formData.newPassword ?? ''}
                     onChange={handleChange}
-                    className={`input pr-10 ${errors.newPassword ? 'border-red-500 focus:ring-red-500' : ''}`}
                     disabled={loading}
-                    aria-describedby={errors.newPassword ? 'newPassword-error' : 'newPassword-hint'}
+                    errors={errors.newPassword ?? null}
+                    showPassword={showPassword}
+                    toggleShowPassword={() => setShowPassword((p) => !p)}
+                    autoComplete="new-password"
                   />
                   <PasswordStrengthMeter password={formData.newPassword ?? ''} />
                 </div>
@@ -372,15 +443,17 @@ export function UserModal({
                 <label htmlFor="confirmNewPassword" className="label">
                   Confirmar nueva contraseña
                 </label>
-                <input
+                <PasswordInput
                   id="confirmNewPassword"
                   name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
+                  label="Confirmar nueva contraseña"
                   value={formData.confirmPassword ?? ''}
                   onChange={handleChange}
-                  className={`input ${errors.confirmPassword ? 'border-red-500 focus:ring-red-500' : ''}`}
                   disabled={loading}
+                  errors={errors.confirmPassword ?? null}
+                  showPassword={showPassword}
+                  toggleShowPassword={() => setShowPassword((p) => !p)}
+                  autoComplete="new-password"
                 />
                 {errors.confirmPassword && (
                   <span className="hint text-red-500" role="alert">{errors.confirmPassword}</span>

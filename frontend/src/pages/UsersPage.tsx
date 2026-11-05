@@ -1,7 +1,8 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useAsync } from '../hooks/useAsync';
 import type { UserDto, UserListRequest, BulkActionRequest, CreateUserRequest, UpdateUserRequest, ChangePasswordRequest } from '../types/api';
 import { getUsers, createUser, updateUser, changePassword, bulkActionUsers } from '../services/api';
+import { me, type MeResponse } from '../services/auth';
 import { UserTable } from '../components/UserTable';
 import { UserFilterBar } from '../components/UserFilterBar';
 import { UserModal } from '../components/UserModal';
@@ -43,8 +44,21 @@ export function UsersPage() {
   // Toasts
   const [toasts, setToasts] = useState<Toast[]>([]);
 
+  // Usuario actual para restringir bloqueo propio
+  const [currentUser, setCurrentUser] = useState<MeResponse | null>(null);
+
   // Fetch usuarios
   const usersResult = useAsync(() => getUsers(request), true);
+
+  // Obtener perfil actual al montar
+  useEffect(() => {
+    me().then(setCurrentUser).catch(() => {});
+  }, []);
+
+  const currentUserId = useMemo(() => {
+    if (!currentUser || !usersResult.data) return null;
+    return usersResult.data.users.find(u => u.email === currentUser.email)?.id ?? null;
+  }, [currentUser, usersResult.data]);
 
   // Toast helpers
   const showToast = (type: 'success' | 'error', message: string) => {
@@ -88,41 +102,55 @@ export function UsersPage() {
 
   // Selección
   const handleSelectionChange = useCallback((ids: string[]) => {
-    setSelectedIds(ids);
-  }, []);
+    setSelectedIds(ids.filter(id => id !== currentUserId));
+  }, [currentUserId]);
 
   // Abrir modales
-  const handleCreateOpen = () => setCreateModalOpen(true);
-  const handleCreateClose = () => setCreateModalOpen(false);
+  const handleCreateOpen = useCallback(() => setCreateModalOpen(true), []);
+  const handleCreateClose = useCallback(() => setCreateModalOpen(false), []);
 
-  const handleEditOpen = (user: UserDto) => {
+  const handleEditOpen = useCallback((user: UserDto) => {
     setEditingUser(user);
     setEditModalOpen(true);
-  };
-  const handleEditClose = () => {
+  }, []);
+  const handleEditClose = useCallback(() => {
     setEditModalOpen(false);
     setEditingUser(null);
-  };
+  }, []);
 
-  const handlePasswordOpen = (user: UserDto) => {
+  const handlePasswordOpen = useCallback((user: UserDto) => {
     setPasswordUser(user);
     setPasswordModalOpen(true);
-  };
-  const handlePasswordClose = () => {
+  }, []);
+  const handlePasswordClose = useCallback(() => {
     setPasswordModalOpen(false);
     setPasswordUser(null);
-  };
+  }, []);
 
   // Confirmación para bulk actions
   const handleBulkLock = () => {
-    if (selectedIds.length === 0) return;
-    setConfirmAction({ type: 'lock', ids: selectedIds });
+    const idsToLock = selectedIds.filter((id) => id !== currentUserId);
+    if (idsToLock.length === 0) {
+      showToast('error', 'No puedes bloquear tu propio usuario');
+      return;
+    }
+    if (idsToLock.length < selectedIds.length) {
+      showToast('error', 'Se excluyó tu usuario de la selección (no puedes bloquearte a ti mismo)');
+    }
+    setConfirmAction({ type: 'lock', ids: idsToLock });
     setConfirmDialogOpen(true);
   };
 
   const handleBulkUnlock = () => {
-    if (selectedIds.length === 0) return;
-    setConfirmAction({ type: 'unlock', ids: selectedIds });
+    const idsToUnlock = selectedIds.filter((id) => id !== currentUserId);
+    if (idsToUnlock.length === 0) {
+      showToast('error', 'No puedes desbloquear tu propio usuario');
+      return;
+    }
+    if (idsToUnlock.length < selectedIds.length) {
+      showToast('error', 'Se excluyó tu usuario de la selección (no puedes desbloquearte a ti mismo)');
+    }
+    setConfirmAction({ type: 'unlock', ids: idsToUnlock });
     setConfirmDialogOpen(true);
   };
 
@@ -177,7 +205,7 @@ export function UsersPage() {
     }
   };
 
-  // Submit cambio contraseña
+  // Submit cambio contraseña (admin sobre otro usuario)
   const handlePasswordSubmit = async (data: CreateUserRequest | UpdateUserRequest | ChangePasswordRequest) => {
     if (!passwordUser) return;
     const changeData = data as ChangePasswordRequest;
@@ -185,6 +213,7 @@ export function UsersPage() {
       await changePassword(passwordUser.id, changeData);
       showToast('success', 'Contraseña cambiada correctamente');
       handlePasswordClose();
+      usersResult.run();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error al cambiar contraseña';
       showToast('error', msg);
@@ -292,6 +321,7 @@ export function UsersPage() {
         totalPages={usersResult.data?.totalPages ?? 0}
         total={usersResult.data?.total ?? 0}
         selectedIds={selectedIds}
+        currentUserId={currentUserId}
         loading={usersResult.loading}
         error={usersResult.error?.message ?? null}
         onSelectionChange={handleSelectionChange}
@@ -316,7 +346,7 @@ export function UsersPage() {
         onClose={handleEditClose}
         mode="edit"
         title="Editar usuario"
-        initialData={editingUser ? { fullName: editingUser.fullName, enabled: editingUser.enabled } : {}}
+        initialData={useMemo(() => (editingUser ? { fullName: editingUser.fullName, enabled: editingUser.enabled } : {}), [editingUser])}
         onSubmit={handleEditSubmit}
         loading={usersResult.loading}
       />
@@ -328,6 +358,7 @@ export function UsersPage() {
         title="Cambiar contraseña"
         onSubmit={handlePasswordSubmit}
         loading={usersResult.loading}
+        isSelfChange={false}
       />
 
       <ConfirmDialog

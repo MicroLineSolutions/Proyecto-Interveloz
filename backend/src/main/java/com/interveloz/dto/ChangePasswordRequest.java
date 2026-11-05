@@ -4,9 +4,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Request para cambio de contraseña (individual). */
+/** Request para cambio de contraseña (individual).
+ *  - currentPassword es obligatorio solo para cambio autogestionado (self-service).
+ *  - Para cambio por admin sobre otro usuario, se omite.
+ */
 public record ChangePasswordRequest(
-        @NotBlank(message = "Contraseña actual es obligatoria")
         String currentPassword,
 
         @NotBlank(message = "Nueva contraseña es obligatoria")

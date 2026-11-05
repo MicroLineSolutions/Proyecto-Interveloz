@@ -74,9 +74,11 @@ export interface UpdateUserRequest {
   enabled?: boolean;
 }
 
-/** Request para cambio de contraseña */
+/** Request para cambio de contraseña.
+ *  - Admin changing another user's password: only `newPassword` required.
+ *  - User changing own password: `currentPassword` + `newPassword` required. */
 export interface ChangePasswordRequest {
-  currentPassword: string;
+  currentPassword?: string;
   newPassword: string;
 }
 

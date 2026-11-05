@@ -100,8 +100,11 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado: " + id));
 
-        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new IllegalArgumentException("Contraseña actual incorrecta");
+        // Si se proporciona currentPassword (cambio autogestionado), validar que coincida
+        if (request.currentPassword() != null && !request.currentPassword().isBlank()) {
+            if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+                throw new IllegalArgumentException("Contraseña actual incorrecta");
+            }
         }
 
         if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {

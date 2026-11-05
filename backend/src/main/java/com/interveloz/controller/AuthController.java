@@ -7,6 +7,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -40,6 +42,14 @@ public class AuthController {
             var user = authService.findByEmail(userDetails.getUsername());
             token = jwtUtil.generateToken(user.getEmail(), user.getFullName());
             return ResponseEntity.ok(new LoginResponse(token));
+        } catch (DisabledException | LockedException e) {
+            return ResponseEntity.status(401).body(new ApiError(
+                    java.time.Instant.now().toString(),
+                    401,
+                    "Unauthorized",
+                    "Cuenta deshabilitada o bloqueada",
+                    httpRequest.getRequestURI()
+            ));
         } catch (BadCredentialsException e) {
             return ResponseEntity.status(401).body(new ApiError(
                     java.time.Instant.now().toString(),

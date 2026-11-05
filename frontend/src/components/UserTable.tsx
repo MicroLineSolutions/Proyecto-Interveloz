@@ -14,6 +14,8 @@ interface UserTableProps {
   total: number;
   /** IDs seleccionados. */
   selectedIds: string[];
+  /** ID del usuario actual (para restringir acciones sobre sí mismo). */
+  currentUserId?: string | null;
   /** Indica si hay una petición en curso. */
   loading?: boolean;
   /** Error opcional. */
@@ -87,6 +89,7 @@ export function UserTable({
   totalPages,
   total,
   selectedIds,
+  currentUserId,
   loading = false,
   error = null,
   onSelectionChange,
@@ -95,11 +98,12 @@ export function UserTable({
   onPageSizeChange,
   renderActions,
 }: UserTableProps) {
-  const allSelected = users.length > 0 && users.every((u) => selectedIds.includes(u.id));
+  const selectableUsers = users.filter((u) => u.id !== currentUserId);
+  const allSelected = selectableUsers.length > 0 && selectableUsers.every((u) => selectedIds.includes(u.id));
 
   const handleSelectAll = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      onSelectionChange(users.map((u) => u.id));
+      onSelectionChange(selectableUsers.map((u) => u.id));
     } else {
       onSelectionChange([]);
     }
@@ -201,9 +205,10 @@ export function UserTable({
                   <input
                     type="checkbox"
                     checked={selectedIds.includes(user.id)}
+                    disabled={user.id === currentUserId}
                     onChange={(e) => handleSelectOne(user.id, e)}
-                    className="w-4 h-4 text-gold-500 border-slate-300 rounded focus:ring-gold-500 focus:ring-2"
-                    aria-label={`Seleccionar ${user.email}`}
+                    className="w-4 h-4 text-gold-500 border-slate-300 rounded focus:ring-gold-500 focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    aria-label={user.id === currentUserId ? 'No puedes seleccionarte a ti mismo' : `Seleccionar ${user.email}`}
                   />
                 </td>
                 <td className="px-4 py-4">
