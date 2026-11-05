@@ -50,3 +50,66 @@ export interface ApiError {
   message: string;
   path: string;
 }
+
+/** User DTO (response) */
+export interface UserDto {
+  id: string;
+  email: string;
+  fullName: string;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+/** Request para crear usuario */
+export interface CreateUserRequest {
+  email: string;
+  password: string;
+  fullName: string;
+}
+
+/** Request para actualizar usuario */
+export interface UpdateUserRequest {
+  fullName?: string;
+  enabled?: boolean;
+}
+
+/** Request para cambio de contraseña */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** Acción masiva */
+export type BulkActionType = 'LOCK' | 'UNLOCK';
+
+export interface BulkActionRequest {
+  userIds: string[];
+  action: BulkActionType;
+}
+
+/** Resultado de acción masiva */
+export interface BulkActionResult {
+  successful: string[];
+  failed: Record<string, string>;
+}
+
+/** Parámetros de listado de usuarios */
+export interface UserListRequest {
+  page: number;
+  size: number;
+  sortBy: string;
+  sortDir: 'asc' | 'desc';
+  filterEmail?: string;
+  filterName?: string;
+  filterEnabled?: boolean;
+}
+
+/** Respuesta paginada de usuarios */
+export interface UserListResponse {
+  users: UserDto[];
+  total: number;
+  page: number;
+  size: number;
+  totalPages: number;
+}

@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { DashboardPage } from './pages/DashboardPage';
+import { UsersPage } from './pages/UsersPage';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
@@ -32,12 +33,13 @@ export default function App() {
           path="/"
           element={
             <PrivateRoute>
-              <DashboardLayout>
-                <DashboardPage />
-              </DashboardLayout>
+              <DashboardLayout />
             </PrivateRoute>
           }
-        />
+        >
+          <Route index element={<DashboardPage />} />
+          <Route path="usuarios" element={<UsersPage />} />
+        </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>

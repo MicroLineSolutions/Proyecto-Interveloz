@@ -1,10 +1,18 @@
 import type {
   ApiError,
+  BulkActionRequest,
+  BulkActionResult,
+  ChangePasswordRequest,
   CompleteTaskResponse,
+  CreateUserRequest,
   HealthResponse,
   ProcessDefinition,
   StartProcessResponse,
   TaskDto,
+  UpdateUserRequest,
+  UserDto,
+  UserListRequest,
+  UserListResponse,
 } from '../types/api';
 
 /** Process key of the technical demo process auto-deployed by the backend. */
@@ -47,6 +55,12 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   const headers = new Headers(init?.headers);
   if (init?.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
+  }
+
+  // Attach JWT from localStorage if present (for protected endpoints)
+  const token = typeof window !== 'undefined' ? localStorage.getItem('interveloz_jwt') : null;
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   const response = await fetch(path, { ...init, headers });
@@ -99,5 +113,58 @@ export function completeTask(
   return apiRequest<CompleteTaskResponse>(`/api/tasks/${encodeURIComponent(taskId)}/complete`, {
     method: 'POST',
     body: JSON.stringify({ variables: variables ?? {} }),
+  });
+}
+
+/* ────────────────── Users API ────────────────── */
+
+/** `GET /api/users` → paginated, filterable, sortable user list. */
+export function getUsers(request: UserListRequest): Promise<UserListResponse> {
+  const params = new URLSearchParams({
+    page: String(request.page),
+    size: String(request.size),
+    sortBy: request.sortBy,
+    sortDir: request.sortDir,
+  });
+  if (request.filterEmail) params.set('filterEmail', request.filterEmail);
+  if (request.filterName) params.set('filterName', request.filterName);
+  if (request.filterEnabled !== undefined) params.set('filterEnabled', String(request.filterEnabled));
+  return apiRequest<UserListResponse>(`/api/users?${params.toString()}`);
+}
+
+/** `POST /api/users` → create user. */
+export function createUser(request: CreateUserRequest): Promise<UserDto> {
+  return apiRequest<UserDto>('/api/users', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `GET /api/users/{id}` → get user by ID. */
+export function getUser(id: string): Promise<UserDto> {
+  return apiRequest<UserDto>(`/api/users/${encodeURIComponent(id)}`);
+}
+
+/** `PATCH /api/users/{id}` → update user. */
+export function updateUser(id: string, request: UpdateUserRequest): Promise<UserDto> {
+  return apiRequest<UserDto>(`/api/users/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `POST /api/users/{id}/change-password` → change password. */
+export function changePassword(id: string, request: ChangePasswordRequest): Promise<void> {
+  return apiRequest<void>(`/api/users/${encodeURIComponent(id)}/change-password`, {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `POST /api/users/bulk-action` → bulk lock/unlock. */
+export function bulkActionUsers(request: BulkActionRequest): Promise<BulkActionResult> {
+  return apiRequest<BulkActionResult>('/api/users/bulk-action', {
+    method: 'POST',
+    body: JSON.stringify(request),
   });
 }

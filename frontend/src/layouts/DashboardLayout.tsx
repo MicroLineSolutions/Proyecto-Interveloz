@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { Outlet, useLocation, Link } from 'react-router-dom';
-import type { ReactNode } from 'react';
 import { TaskDropdown } from '../components/TaskDropdown';
 import { UserMenuDropdown } from '../components/UserMenuDropdown';
 
@@ -24,10 +23,6 @@ interface NavItem {
   label: string;
   path: string;
   icon: React.ReactNode;
-}
-
-interface DashboardLayoutProps {
-  children?: ReactNode;
 }
 
 const navItems: NavItem[] = [
@@ -86,6 +81,15 @@ const navItems: NavItem[] = [
       </svg>
     ),
   },
+  {
+    label: 'Usuarios',
+    path: '/usuarios',
+    icon: (
+      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+      </svg>
+    ),
+  },
 ];
 
 function getInitials(name: string): string {
@@ -97,7 +101,7 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-export function DashboardLayout({ children }: DashboardLayoutProps) {
+export function DashboardLayout() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -204,11 +208,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         aria-label="Navegación principal"
       >
         <div className="px-4 py-4 border-b border-navy-800 flex items-center gap-3">
-          <img
-            src="/src/assets/images/interveloz-logo-on-dark.png"
-            alt="Interveloz"
-            className="w-[80%] h-auto max-w-[200px] min-w-[40px] flex-shrink-0"
-          />
+          <Link to="/" className="w-full cursor-pointer" aria-label="Ir al inicio">
+            <img
+              src="/src/assets/images/interveloz-logo-on-dark.png"
+              alt="Interveloz"
+              className="w-[80%] h-auto max-w-[200px] min-w-[40px] flex-shrink-0"
+            />
+          </Link>
         </div>
 
         <nav className="sidebar-nav flex-1 overflow-y-auto overflow-x-hidden px-2 pb-4" aria-label="Menú principal">
@@ -394,7 +400,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </div>
 
         <main className="main-content flex-1 overflow-y-auto bg-slate-50">
-          {children ?? <Outlet />}
+          <Outlet />
         </main>
       </div>
     </div>
