@@ -83,6 +83,11 @@ public class User {
         return updatedAt;
     }
 
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = Instant.now();
+    }
+
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = Instant.now();
