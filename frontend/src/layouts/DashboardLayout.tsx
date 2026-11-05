@@ -4,6 +4,22 @@ import type { ReactNode } from 'react';
 import { TaskDropdown } from '../components/TaskDropdown';
 import { UserMenuDropdown } from '../components/UserMenuDropdown';
 
+/** Hook para detectar si estamos en móvil (< lg = 1024px) */
+function useIsMobile(): boolean {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    function checkMobile(): void {
+      setIsMobile(window.innerWidth < 1024);
+    }
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  return isMobile;
+}
+
 interface NavItem {
   label: string;
   path: string;
@@ -82,6 +98,7 @@ function getInitials(name: string): string {
 }
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
+  const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [taskDropdownOpen, setTaskDropdownOpen] = useState(false);
@@ -147,6 +164,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   // Ancho del sidebar: 276px expandido / 84px colapsado
   const sidebarWidth = sidebarCollapsed ? 84 : 276;
+
+  // Margin-left para main-area: 0 en movil (< lg), sidebarWidth en desktop (>= lg)
+  const mainMarginLeft = isMobile ? 0 : sidebarWidth;
 
   // Fecha actual formateada
   const currentDate = new Date().toLocaleDateString('es-ES', {
@@ -252,9 +272,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       )}
 
       {/* Main area */}
-      <div className="main-area flex flex-col min-h-screen" style={{ marginLeft: sidebarWidth }}>
+      <div className="main-area flex flex-col min-h-screen" style={{ marginLeft: mainMarginLeft }}>
         {/* Top header (mockup style) */}
-        <header className="header-row px-6 py-4 bg-white border-b border-slate-200 sticky top-0 z-40 flex items-center justify-between">
+        <header className="header-row px-4 sm:px-6 py-3 sm:py-4 bg-white border-b border-slate-200 sticky top-0 z-40 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button
               className="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600"
@@ -350,7 +370,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </header>
 
         {/* Breadcrumb + Saludo usuario */}
-        <div className="px-6 py-4 bg-slate-50 border-b border-slate-100">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 bg-slate-50 border-b border-slate-100">
           <nav className="flex items-center gap-2 text-sm" aria-label="Navegación">
             <Link to="/" className="flex items-center gap-1 text-slate-500 hover:text-navy-900 transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
