@@ -161,19 +161,26 @@ export function DashboardLayout() {
 
   // Resolver el id del usuario actual y su rol para permitir cambio de contraseña propio
   const usersResult = useAsync<UserListResponse>(() => getUsers({ page: 0, size: 50, sortBy: 'email', sortDir: 'asc', filterEmail: undefined, filterName: undefined, filterEnabled: undefined }), false);
+
+  // Fetch inicial: solo cuando cambia userEmail (al login/logout)
+  useEffect(() => {
+    if (!userEmail) return;
+    void usersResult.run();
+    // rolesResult ya corre con immediate=true
+  }, [userEmail, usersResult.run]);
+
+  // Leer datos cuando llegan (sin volver a hacer fetch)
   useEffect(() => {
     if (!userEmail || usersResult.loading || rolesResult.loading) return;
-    void usersResult.run().then(() => {
-      const user = usersResult.data?.users.find(u => u.email === userEmail);
-      setCurrentUserId(user?.id ?? null);
-      if (user?.roleId && rolesResult.data) {
-        const role = rolesResult.data.find(r => r.id === user.roleId);
-        setUserRoleName(role?.name ?? null);
-      } else {
-        setUserRoleName(null);
-      }
-    });
-  }, [userEmail, usersResult.run, usersResult.data, rolesResult.data]);
+    const user = usersResult.data?.users.find(u => u.email === userEmail);
+    setCurrentUserId(user?.id ?? null);
+    if (user?.roleId && rolesResult.data) {
+      const role = rolesResult.data.find(r => r.id === user.roleId);
+      setUserRoleName(role?.name ?? null);
+    } else {
+      setUserRoleName(null);
+    }
+  }, [userEmail, usersResult.data, rolesResult.data]);
 
   const isActive = (path: string): boolean =>
     location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
