@@ -10,6 +10,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -25,12 +26,13 @@ public class JwtUtil {
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(String email, String fullName) {
+    public String generateToken(String email, String fullName, List<String> permissions) {
         Instant now = Instant.now();
         Instant expiry = now.plusMillis(expirationMs);
         return Jwts.builder()
                 .subject(email)
                 .claim("fullName", fullName)
+                .claim("permissions", permissions)
                 .id(UUID.randomUUID().toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))
@@ -59,7 +61,16 @@ public class JwtUtil {
         return extractClaims(token).get("fullName", String.class);
     }
 
+    @SuppressWarnings("unchecked")
+    public List<String> extractPermissions(String token) {
+        return extractClaims(token).get("permissions", List.class);
+    }
+
     public boolean isTokenExpired(String token) {
         return extractClaims(token).getExpiration().before(new Date());
+    }
+
+    public SecretKey getSigningKey() {
+        return key;
     }
 }

@@ -8,6 +8,7 @@ import com.interveloz.dto.UserDto;
 import com.interveloz.dto.UserListRequest;
 import com.interveloz.dto.UserListResponse;
 import com.interveloz.entity.User;
+import com.interveloz.repository.RolePermissionRepository;
 import com.interveloz.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Page;
@@ -29,10 +30,12 @@ import java.util.stream.Collectors;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final RolePermissionRepository rolePermissionRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, RolePermissionRepository rolePermissionRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.rolePermissionRepository = rolePermissionRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -170,6 +173,21 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado: " + userId));
         return user.getRoleId();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> getUserPermissions(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado: " + userId));
+
+        UUID roleId = user.getRoleId();
+        if (roleId == null) {
+            return List.of();
+        }
+
+        return rolePermissionRepository.findByRoleId(roleId).stream()
+                .map(rp -> rp.getPermission().getCode())
+                .collect(Collectors.toList());
     }
 
     private UserDto toDto(User user) {

@@ -3,6 +3,7 @@ package com.interveloz.controller;
 import com.interveloz.dto.ApiError;
 import com.interveloz.security.JwtUtil;
 import com.interveloz.service.AuthService;
+import com.interveloz.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -14,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -23,11 +25,13 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
     private final AuthService authService;
+    private final UserService userService;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtUtil jwtUtil, AuthService authService) {
+    public AuthController(AuthenticationManager authenticationManager, JwtUtil jwtUtil, AuthService authService, UserService userService) {
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.authService = authService;
+        this.userService = userService;
     }
 
     @PostMapping("/login")
@@ -37,10 +41,9 @@ public class AuthController {
                     new UsernamePasswordAuthenticationToken(request.email(), request.password())
             );
             UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-            String token = jwtUtil.generateToken(userDetails.getUsername(), "");
-            // Extract fullName from user entity
             var user = authService.findByEmail(userDetails.getUsername());
-            token = jwtUtil.generateToken(user.getEmail(), user.getFullName());
+            List<String> permissions = userService.getUserPermissions(user.getId());
+            String token = jwtUtil.generateToken(user.getEmail(), user.getFullName(), permissions);
             return ResponseEntity.ok(new LoginResponse(token));
         } catch (DisabledException | LockedException e) {
             return ResponseEntity.status(401).body(new ApiError(
