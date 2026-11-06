@@ -159,8 +159,11 @@ export function DashboardLayout() {
   // Cargar roles para resolver el nombre del rol del usuario actual
   const rolesResult = useAsync(() => getRoles(), true);
 
+  // Fetcher estable para usuarios (evita recrear el objeto en cada render)
+  const fetchUsers = useCallback(() => getUsers({ page: 0, size: 50, sortBy: 'email', sortDir: 'asc', filterEmail: undefined, filterName: undefined, filterEnabled: undefined }), []);
+  
   // Resolver el id del usuario actual y su rol para permitir cambio de contraseña propio
-  const usersResult = useAsync<UserListResponse>(() => getUsers({ page: 0, size: 50, sortBy: 'email', sortDir: 'asc', filterEmail: undefined, filterName: undefined, filterEnabled: undefined }), false);
+  const usersResult = useAsync<UserListResponse>(fetchUsers, false);
 
   // Fetch inicial: solo cuando cambia userEmail (al login/logout)
   useEffect(() => {

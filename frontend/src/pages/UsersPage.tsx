@@ -65,7 +65,7 @@ export function UsersPage() {
   // Re-fetch automático cuando cambian los parámetros de request (página, tamaño, orden, filtros)
   useEffect(() => {
     usersResult.run();
-  }, [request, usersResult]);
+  }, [request, usersResult.run]);
 
   const currentUserId = useMemo(() => {
     if (!currentUser || !usersResult.data) return null;
