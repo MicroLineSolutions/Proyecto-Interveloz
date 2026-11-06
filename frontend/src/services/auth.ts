@@ -1,4 +1,5 @@
 import type { ApiError } from '../types/api';
+import { fetchWithAuth } from './apiClient';
 
 const TOKEN_KEY = 'interveloz_jwt';
 
@@ -84,7 +85,7 @@ export async function login(email: string, password: string): Promise<LoginRespo
 
 /** `GET /api/auth/me` → `{"email": "...", "fullName": "..."}`. */
 export function me(): Promise<MeResponse> {
-  return authRequest<MeResponse>('/api/auth/me');
+  return fetchWithAuth<MeResponse>('/api/auth/me');
 }
 
 export function logout(): void {

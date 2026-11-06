@@ -21,6 +21,8 @@ import type {
   UserListResponse,
 } from '../types/api';
 
+import { fetchWithAuth } from './apiClient';
+
 /** Process key of the technical demo process auto-deployed by the backend. */
 export const DEMO_PROCESS_KEY = 'demoReview';
 
@@ -52,40 +54,10 @@ async function parseErrorBody(response: Response): Promise<ApiError | null> {
 }
 
 /**
- * Thin typed fetch wrapper for the S4 contract.
- *
- * All endpoints go through relative `/api/...` paths so the Vite dev-server
- * proxy (or any same-origin deployment) forwards them to the backend.
+ * Typed fetch wrapper using the global auth client (handles 403 automatically).
  */
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  if (init?.body !== undefined && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-
-  // Attach JWT from localStorage if present (for protected endpoints)
-  const token = typeof window !== 'undefined' ? localStorage.getItem('interveloz_jwt') : null;
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-
-  const response = await fetch(path, { ...init, headers });
-
-  if (!response.ok) {
-    const payload = await parseErrorBody(response);
-    throw new ApiRequestError(
-      payload?.message ?? `Request failed with HTTP status ${response.status}`,
-      response.status,
-      payload,
-    );
-  }
-
-  // 204 No Content and other responses without body should not call .json()
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return undefined as T;
-  }
-
-  return (await response.json()) as T;
+  return fetchWithAuth<T>(path, init);
 }
 
 /** `GET /api/health` → `{"status":"UP","components":{"database":"UP",...}}`. */

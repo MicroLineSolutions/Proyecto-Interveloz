@@ -1,5 +1,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useAsync } from '../hooks/useAsync';
+import { usePermissions } from '../hooks/usePermissions';
+import { Permissions } from '../types/permissions';
 import type { UserDto, UserListRequest, BulkActionRequest, CreateUserRequest, UpdateUserRequest, ChangePasswordRequest, RoleDto } from '../types/api';
 import { getUsers, createUser, updateUser, changePassword, bulkActionUsers } from '../services/api';
 import { getRoles, assignUserRole } from '../services/api';
@@ -50,6 +52,9 @@ export function UsersPage() {
 
   // Usuario actual para restringir bloqueo propio
   const [currentUser, setCurrentUser] = useState<MeResponse | null>(null);
+
+  // Permisos del usuario actual
+  const { hasPermission } = usePermissions();
 
   // Fetch usuarios
   const usersResult = useAsync(() => getUsers(request), true);
@@ -258,26 +263,30 @@ export function UsersPage() {
   // Render acciones por fila
   const renderActions = (user: UserDto) => (
     <div className="flex items-center justify-end gap-2">
-      <button
-        onClick={() => handleEditOpen(user)}
-        className="p-2 text-slate-400 hover:text-navy-900 hover:bg-slate-100 rounded-lg transition-colors"
-        aria-label={`Editar ${user.email}`}
-        disabled={usersResult.loading}
-      >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-        </svg>
-      </button>
-      <button
-        onClick={() => handlePasswordOpen(user)}
-        className="p-2 text-slate-400 hover:text-navy-900 hover:bg-slate-100 rounded-lg transition-colors"
-        aria-label={`Cambiar contraseña de ${user.email}`}
-        disabled={usersResult.loading}
-      >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-        </svg>
-      </button>
+      {hasPermission(Permissions.USUARIOS_EDITAR) && (
+        <button
+          onClick={() => handleEditOpen(user)}
+          className="p-2 text-slate-400 hover:text-navy-900 hover:bg-slate-100 rounded-lg transition-colors"
+          aria-label={`Editar ${user.email}`}
+          disabled={usersResult.loading}
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        </button>
+      )}
+      {hasPermission(Permissions.USUARIOS_CAMBIAR_PASS) && (
+        <button
+          onClick={() => handlePasswordOpen(user)}
+          className="p-2 text-slate-400 hover:text-navy-900 hover:bg-slate-100 rounded-lg transition-colors"
+          aria-label={`Cambiar contraseña de ${user.email}`}
+          disabled={usersResult.loading}
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 
@@ -289,12 +298,14 @@ export function UsersPage() {
           <h1 className="text-2xl font-bold text-navy-900">Usuarios</h1>
           <p className="text-slate-500 mt-1">Gestiona los usuarios del sistema</p>
         </div>
-        <button onClick={handleCreateOpen} className="btn-primary" disabled={usersResult.loading}>
-          <svg className="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          Agregar usuario
-        </button>
+        {hasPermission(Permissions.USUARIOS_CREAR) && (
+          <button onClick={handleCreateOpen} className="btn-primary" disabled={usersResult.loading}>
+            <svg className="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Agregar usuario
+          </button>
+        )}
       </div>
 
       {/* Barra de filtros */}
@@ -318,26 +329,30 @@ export function UsersPage() {
               {selectedIds.length} usuario(s) seleccionado(s)
             </span>
             <div className="flex gap-2">
-              <button
-                onClick={handleBulkLock}
-                className="btn-secondary text-sm"
-                disabled={usersResult.loading}
-              >
-                <svg className="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                Bloquear
-              </button>
-              <button
-                onClick={handleBulkUnlock}
-                className="btn-secondary text-sm"
-                disabled={usersResult.loading}
-              >
-                <svg className="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-                </svg>
-                Desbloquear
-              </button>
+              {hasPermission(Permissions.USUARIOS_BLOQUEAR) && (
+                <button
+                  onClick={handleBulkLock}
+                  className="btn-secondary text-sm"
+                  disabled={usersResult.loading}
+                >
+                  <svg className="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  Bloquear
+                </button>
+              )}
+              {hasPermission(Permissions.USUARIOS_DESBLOQUEAR) && (
+                <button
+                  onClick={handleBulkUnlock}
+                  className="btn-secondary text-sm"
+                  disabled={usersResult.loading}
+                >
+                  <svg className="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                  </svg>
+                  Desbloquear
+                </button>
+              )}
               <button
                 onClick={() => setSelectedIds([])}
                 className="btn-secondary text-sm text-slate-600 hover:text-slate-900"

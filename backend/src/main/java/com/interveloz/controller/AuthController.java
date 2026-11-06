@@ -1,11 +1,14 @@
 package com.interveloz.controller;
 
 import com.interveloz.dto.ApiError;
+import com.interveloz.dto.ChangePasswordRequest;
 import com.interveloz.security.JwtUtil;
 import com.interveloz.service.AuthService;
 import com.interveloz.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -78,6 +81,34 @@ public class AuthController {
         String email = authentication.getName();
         var user = authService.findByEmail(email);
         return ResponseEntity.ok(new MeResponse(user.getEmail(), user.getFullName()));
+    }
+
+    @PostMapping("/change-password")
+    @PreAuthorize("hasAuthority('USUARIOS_CAMBIAR_PASS_PROPIO')")
+    public ResponseEntity<?> changePassword(Authentication authentication, @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).body(new ApiError(
+                    java.time.Instant.now().toString(),
+                    401,
+                    "Unauthorized",
+                    "Token inválido o ausente",
+                    httpRequest.getRequestURI()
+            ));
+        }
+        String email = authentication.getName();
+        var user = authService.findByEmail(email);
+        try {
+            userService.changePassword(user.getId(), request);
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(400).body(new ApiError(
+                    java.time.Instant.now().toString(),
+                    400,
+                    "Bad Request",
+                    e.getMessage(),
+                    httpRequest.getRequestURI()
+            ));
+        }
     }
 
     public record LoginRequest(String email, String password) {}

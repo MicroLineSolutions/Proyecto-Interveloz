@@ -6,6 +6,8 @@ import { UserModal } from '../components/UserModal';
 import { changePassword, getUsers, getRoles } from '../services/api';
 import { me, type MeResponse } from '../services/auth';
 import { useAsync } from '../hooks/useAsync';
+import { usePermissions } from '../hooks/usePermissions';
+import { Permissions } from '../types/permissions';
 import type { UserListRequest, UserListResponse, ChangePasswordRequest } from '../types/api';
 
 /** Hook para detectar si estamos en móvil (< lg = 1024px) */
@@ -28,6 +30,8 @@ interface NavItem {
   label: string;
   path: string;
   icon: React.ReactNode;
+  /** Required permission to show this nav item */
+  permission?: string;
 }
 
 const navItems: NavItem[] = [
@@ -39,6 +43,7 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
       </svg>
     ),
+    permission: Permissions.DASHBOARD_ACCESS,
   },
   {
     label: 'Usuarios',
@@ -48,6 +53,7 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
       </svg>
     ),
+    permission: Permissions.USUARIOS_ACCESS,
   },
   {
     label: 'Roles',
@@ -57,6 +63,7 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
       </svg>
     ),
+    permission: Permissions.ROLES_ACCESS,
   },
 ];
 
@@ -71,6 +78,7 @@ function getInitials(name: string): string {
 
 export function DashboardLayout() {
   const isMobile = useIsMobile();
+  const { hasPermission } = usePermissions();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [taskDropdownOpen, setTaskDropdownOpen] = useState(false);
@@ -244,24 +252,26 @@ export function DashboardLayout() {
             <p className={`nav-group-label text-xs font-bold text-gold-500 uppercase tracking-wider mb-3 px-2 transition-opacity duration-200 ${sidebarCollapsed ? 'opacity-0 invisible' : ''}`}>
               Navegación
             </p>
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`nav-item flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg transition-colors truncate ${
-                  isActive(item.path)
-                    ? 'bg-gold-500 text-navy-900 shadow-sm'
-                    : 'text-slate-300 hover:bg-navy-800 hover:text-white'
-                }`}
-                data-testid={`nav-${item.path}`}
-                title={sidebarCollapsed ? item.label : undefined}
-              >
-                <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>
-                {!sidebarCollapsed && (
-                  <span className="transition-opacity duration-200 truncate">{item.label}</span>
-                )}
-              </Link>
-            ))}
+            {navItems
+              .filter((item) => !item.permission || hasPermission(item.permission))
+              .map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`nav-item flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg transition-colors truncate ${
+                    isActive(item.path)
+                      ? 'bg-gold-500 text-navy-900 shadow-sm'
+                      : 'text-slate-300 hover:bg-navy-800 hover:text-white'
+                  }`}
+                  data-testid={`nav-${item.path}`}
+                  title={sidebarCollapsed ? item.label : undefined}
+                >
+                  <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>
+                  {!sidebarCollapsed && (
+                    <span className="transition-opacity duration-200 truncate">{item.label}</span>
+                  )}
+                </Link>
+              ))}
           </div>
         </nav>
 
