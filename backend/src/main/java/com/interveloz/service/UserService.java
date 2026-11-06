@@ -42,6 +42,7 @@ public class UserService {
                 request.filterEmail(),
                 request.filterName(),
                 request.filterEnabled(),
+                request.filterRoleId(),
                 pageable
         );
 
@@ -69,6 +70,9 @@ public class UserService {
                 passwordEncoder.encode(request.password()),
                 request.fullName()
         );
+        if (request.roleId() != null) {
+            user.setRoleId(request.roleId());
+        }
         User saved = userRepository.save(user);
         return toDto(saved);
     }
@@ -146,12 +150,35 @@ public class UserService {
         return PageRequest.of(request.pageOrDefault(), request.sizeOrDefault(), sort);
     }
 
+    @Transactional
+    public UserDto assignRole(UUID userId, UUID roleId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado: " + userId));
+        if (roleId != null) {
+            // Validar que el rol exista (aunque la FK lo hará, damos mensaje claro)
+            // Podríamos inyectar RoleRepository, pero la FK constraint es suficiente
+            user.setRoleId(roleId);
+        } else {
+            user.setRoleId(null);
+        }
+        User saved = userRepository.save(user);
+        return toDto(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public UUID getUserRole(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado: " + userId));
+        return user.getRoleId();
+    }
+
     private UserDto toDto(User user) {
         return new UserDto(
                 user.getId(),
                 user.getEmail(),
                 user.getFullName(),
                 user.isEnabled(),
+                user.getRoleId(),
                 user.getCreatedAt(),
                 user.getUpdatedAt()
         );

@@ -1,5 +1,6 @@
 package com.interveloz.controller;
 
+import com.interveloz.dto.AssignUserRoleRequest;
 import com.interveloz.dto.BulkActionRequest;
 import com.interveloz.dto.BulkActionResult;
 import com.interveloz.dto.ChangePasswordRequest;
@@ -36,9 +37,10 @@ public class UserController {
             @RequestParam(required = false) String filterEmail,
             @RequestParam(required = false) String filterName,
             @RequestParam(required = false) Boolean filterEnabled,
+            @RequestParam(required = false) UUID filterRoleId,
             HttpServletRequest httpRequest
     ) {
-        UserListRequest request = new UserListRequest(page, size, sortBy, sortDir, filterEmail, filterName, filterEnabled);
+        UserListRequest request = new UserListRequest(page, size, sortBy, sortDir, filterEmail, filterName, filterEnabled, filterRoleId);
         UserListResponse response = userService.findAll(request);
         return ResponseEntity.ok(response);
     }
@@ -72,5 +74,17 @@ public class UserController {
     public ResponseEntity<BulkActionResult> bulkAction(@Valid @RequestBody BulkActionRequest request, HttpServletRequest httpRequest) {
         BulkActionResult result = userService.bulkAction(request);
         return ResponseEntity.ok(result);
+    }
+
+    @PatchMapping("/{id}/role")
+    public ResponseEntity<UserDto> assignRole(@PathVariable UUID id, @Valid @RequestBody AssignUserRoleRequest request, HttpServletRequest httpRequest) {
+        UserDto updated = userService.assignRole(id, request.roleId());
+        return ResponseEntity.ok(updated);
+    }
+
+    @GetMapping("/{id}/role")
+    public ResponseEntity<UUID> getUserRole(@PathVariable UUID id, HttpServletRequest httpRequest) {
+        UUID roleId = userService.getUserRole(id);
+        return ResponseEntity.ok(roleId);
     }
 }

@@ -3,7 +3,7 @@ import { Outlet, useLocation, Link } from 'react-router-dom';
 import { TaskDropdown } from '../components/TaskDropdown';
 import { UserMenuDropdown } from '../components/UserMenuDropdown';
 import { UserModal } from '../components/UserModal';
-import { changePassword, getUsers } from '../services/api';
+import { changePassword, getUsers, getRoles } from '../services/api';
 import { me, type MeResponse } from '../services/auth';
 import { useAsync } from '../hooks/useAsync';
 import type { UserListRequest, UserListResponse, ChangePasswordRequest } from '../types/api';
@@ -41,57 +41,20 @@ const navItems: NavItem[] = [
     ),
   },
   {
-    label: 'Tareas',
-    path: '/tareas',
-    icon: (
-      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-      </svg>
-    ),
-  },
-  {
-    label: 'Cuenta',
-    path: '/cuenta',
-    icon: (
-      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-      </svg>
-    ),
-  },
-  {
-    label: 'Sistema',
-    path: '/sistema',
-    icon: (
-      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
-    ),
-  },
-  {
-    label: 'Base de datos',
-    path: '/bd',
-    icon: (
-      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
-      </svg>
-    ),
-  },
-  {
-    label: 'API',
-    path: '/api',
-    icon: (
-      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-      </svg>
-    ),
-  },
-  {
     label: 'Usuarios',
     path: '/usuarios',
     icon: (
       <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+      </svg>
+    ),
+  },
+  {
+    label: 'Roles',
+    path: '/roles',
+    icon: (
+      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
       </svg>
     ),
   },
@@ -114,6 +77,7 @@ export function DashboardLayout() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [passwordSelfModalOpen, setPasswordSelfModalOpen] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [userRoleName, setUserRoleName] = useState<string | null>(null);
   const taskDropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -192,15 +156,24 @@ export function DashboardLayout() {
     }
   }
 
-  // Resolver el id del usuario actual para permitir cambio de contraseña propio
+  // Cargar roles para resolver el nombre del rol del usuario actual
+  const rolesResult = useAsync(() => getRoles(), true);
+
+  // Resolver el id del usuario actual y su rol para permitir cambio de contraseña propio
   const usersResult = useAsync<UserListResponse>(() => getUsers({ page: 0, size: 50, sortBy: 'email', sortDir: 'asc', filterEmail: undefined, filterName: undefined, filterEnabled: undefined }), false);
   useEffect(() => {
-    if (!userEmail || usersResult.loading) return;
+    if (!userEmail || usersResult.loading || rolesResult.loading) return;
     void usersResult.run().then(() => {
       const user = usersResult.data?.users.find(u => u.email === userEmail);
       setCurrentUserId(user?.id ?? null);
+      if (user?.roleId && rolesResult.data) {
+        const role = rolesResult.data.find(r => r.id === user.roleId);
+        setUserRoleName(role?.name ?? null);
+      } else {
+        setUserRoleName(null);
+      }
     });
-  }, [userEmail, usersResult.run, usersResult.data]);
+  }, [userEmail, usersResult.run, usersResult.data, rolesResult.data]);
 
   const isActive = (path: string): boolean =>
     location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
@@ -395,6 +368,11 @@ export function DashboardLayout() {
                   <div className="hidden sm:flex flex-col items-end text-right">
                     <span className="text-sm font-semibold text-navy-900">{userName}</span>
                     <span className="text-xs text-slate-500">{userEmail}</span>
+                    {userRoleName && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 mt-0.5">
+                        Rol: {userRoleName}
+                      </span>
+                    )}
                   </div>
                   <div className="user-avatar w-9 h-9 rounded-full bg-navy-900 text-white text-sm font-bold flex items-center justify-center border border-gold-500/30">
                     {getInitials(userName)}
@@ -408,6 +386,7 @@ export function DashboardLayout() {
                   onClose={() => setUserMenuOpen(false)}
                   userName={userName}
                   userEmail={userEmail}
+                  userRole={userRoleName}
                   onChangePassword={openPasswordSelfModal}
                 />
               </div>

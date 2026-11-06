@@ -103,6 +103,17 @@ Los mismos controles existen en la página del frontend (`http://localhost:5173`
 | POST | `/api/workflows/{processKey}` | Iniciar instancia de proceso (cuerpo opcional `{"variables":{...}}`) |
 | GET | `/api/tasks` | Tareas de usuario activas |
 | POST | `/api/tasks/{taskId}/complete` | Completar tarea (cuerpo opcional `{"variables":{...}}`) |
+| GET | `/api/permissions` | Catálogo plano de permisos |
+| GET | `/api/permissions/by-screen` | Permisos agrupados por pantalla |
+| GET | `/api/roles` | Listado paginado de roles |
+| GET | `/api/roles/{id}` | Detalle de rol con sus permisos |
+| POST | `/api/roles` | Crear rol |
+| PATCH | `/api/roles/{id}` | Actualizar rol |
+| DELETE | `/api/roles/{id}` | Eliminar rol (valida 0 usuarios) |
+| GET | `/api/roles/{id}/permissions` | Permisos asignados a un rol |
+| POST | `/api/roles/{id}/permissions` | Asignar permisos a un rol |
+| PATCH | `/api/users/{id}/role` | Asignar/remover rol a usuario |
+| GET | `/api/users/{id}/role` | Obtener rol actual de usuario |
 
 ## Estructura del repositorio
 
@@ -118,5 +129,6 @@ odd/        registro de trabajo por etapas (metadatos del agente, no se lanzan e
 ## Estado de la etapa y limitaciones conocidas
 
 - Autenticación: Spring Security está configurado como `permitAll` TEMPORAL ([ADR-0004](docs/decisions/ADR-0004-security-stateless-permitall.md)). Atención: cualquier host de la red puede usar la API hasta integrar la real.
+- **Roles y Permisos (configuración visual)**: Implementado modelo completo de roles con permisos granulares por acción (ACCESO + CREAR, EDITAR, BLOQUEAR, CAMBIAR_PASS, CAMBIAR_PASS_PROPIO, etc.), un rol por usuario, UI en `/roles` (tabla, modales, árbol de permisos), selector de rol en usuario, sidebar con Dashboard/Usuarios/Roles. 3 roles por defecto: SUPER_ADMIN, OPERADOR_USUARIOS, USUARIO. Backend enforcement NO implementado (permitAll permanece).
 - No hay hot-reload de frontend**: este repositorio vive en una unidad de red y Docker Desktop no puede realizar bind-mounts de rutas SMB/UNC; los contenedores se ejecutan desde las fuentes integradas en la imagen. Recompilar con `docker compose build frontend` después de los cambios. Ver: [ADR-0005](docs/decisions/ADR-0005-dockerized-dev-environment.md).
 - Estrategia de migraciones de base de datos para el código de negocio pendiente de decisión ([ADR-0006](docs/decisions/ADR-0006-tests-against-real-postgresql.md) aborda solo el esquema de Flowable).

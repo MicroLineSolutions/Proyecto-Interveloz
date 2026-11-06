@@ -1,14 +1,20 @@
 import type {
   ApiError,
+  AssignPermissionsRequest,
+  AssignUserRoleRequest,
   BulkActionRequest,
   BulkActionResult,
   ChangePasswordRequest,
   CompleteTaskResponse,
+  CreateRoleRequest,
   CreateUserRequest,
   HealthResponse,
+  PermissionDto,
   ProcessDefinition,
+  RoleDto,
   StartProcessResponse,
   TaskDto,
+  UpdateRoleRequest,
   UpdateUserRequest,
   UserDto,
   UserListRequest,
@@ -172,4 +178,79 @@ export function bulkActionUsers(request: BulkActionRequest): Promise<BulkActionR
     method: 'POST',
     body: JSON.stringify(request),
   });
+}
+
+/* ────────────────── Permissions API (read-only catalog) ────────────────── */
+
+/** `GET /api/permissions` → flat list of all permissions. */
+export function getPermissions(): Promise<PermissionDto[]> {
+  return apiRequest<PermissionDto[]>('/api/permissions');
+}
+
+/** `GET /api/permissions/by-screen` → permissions grouped by screen. */
+export function getPermissionsByScreen(): Promise<Record<string, PermissionDto[]>> {
+  return apiRequest<Record<string, PermissionDto[]>>('/api/permissions/by-screen');
+}
+
+/* ────────────────── Roles API ────────────────── */
+
+/** `GET /api/roles` → list all roles with permissions. */
+export function getRoles(): Promise<RoleDto[]> {
+  return apiRequest<RoleDto[]>('/api/roles');
+}
+
+/** `GET /api/roles/{id}` → get role by ID with permissions. */
+export function getRole(id: string): Promise<RoleDto> {
+  return apiRequest<RoleDto>(`/api/roles/${encodeURIComponent(id)}`);
+}
+
+/** `POST /api/roles` → create role. */
+export function createRole(request: CreateRoleRequest): Promise<RoleDto> {
+  return apiRequest<RoleDto>('/api/roles', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `PATCH /api/roles/{id}` → update role name/description. */
+export function updateRole(id: string, request: UpdateRoleRequest): Promise<RoleDto> {
+  return apiRequest<RoleDto>(`/api/roles/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `DELETE /api/roles/{id}` → delete role (validates no users assigned). */
+export function deleteRole(id: string): Promise<void> {
+  return apiRequest<void>(`/api/roles/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+/** `GET /api/roles/{id}/permissions` → get permissions assigned to role. */
+export function getRolePermissions(id: string): Promise<PermissionDto[]> {
+  return apiRequest<PermissionDto[]>(`/api/roles/${encodeURIComponent(id)}/permissions`);
+}
+
+/** `POST /api/roles/{id}/permissions` → assign permissions to role. */
+export function assignRolePermissions(id: string, request: AssignPermissionsRequest): Promise<void> {
+  return apiRequest<void>(`/api/roles/${encodeURIComponent(id)}/permissions`, {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+}
+
+/* ────────────────── User-Role Assignment API ────────────────── */
+
+/** `PATCH /api/users/{id}/role` → assign role to user (null = remove role). */
+export function assignUserRole(id: string, request: AssignUserRoleRequest): Promise<UserDto> {
+  return apiRequest<UserDto>(`/api/users/${encodeURIComponent(id)}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `GET /api/users/{id}/role` → get user's current role ID (null if none). */
+export function getUserRole(id: string): Promise<string | null> {
+  return apiRequest<string | null>(`/api/users/${encodeURIComponent(id)}/role`);
 }

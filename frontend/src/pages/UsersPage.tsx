@@ -1,7 +1,8 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useAsync } from '../hooks/useAsync';
-import type { UserDto, UserListRequest, BulkActionRequest, CreateUserRequest, UpdateUserRequest, ChangePasswordRequest } from '../types/api';
+import type { UserDto, UserListRequest, BulkActionRequest, CreateUserRequest, UpdateUserRequest, ChangePasswordRequest, RoleDto } from '../types/api';
 import { getUsers, createUser, updateUser, changePassword, bulkActionUsers } from '../services/api';
+import { getRoles, assignUserRole } from '../services/api';
 import { me, type MeResponse } from '../services/auth';
 import { UserTable } from '../components/UserTable';
 import { UserFilterBar } from '../components/UserFilterBar';
@@ -41,6 +42,9 @@ export function UsersPage() {
   const [passwordUser, setPasswordUser] = useState<UserDto | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ type: 'lock' | 'unlock'; ids: string[] } | null>(null);
 
+  // Rol seleccionado en modal crear (state local porque no hay usuario aún)
+  const [createRoleId, setCreateRoleId] = useState<string | null>(null);
+
   // Toasts
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -49,6 +53,9 @@ export function UsersPage() {
 
   // Fetch usuarios
   const usersResult = useAsync(() => getUsers(request), true);
+
+  // Fetch roles para el selector
+  const rolesResult = useAsync(() => getRoles(), true);
 
   // Obtener perfil actual al montar
   useEffect(() => {
@@ -66,6 +73,19 @@ export function UsersPage() {
     setToasts((prev) => [...prev, { id, type, message }]);
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
   };
+
+  // Handler para cambio de rol inline
+  const handleRoleChange = useCallback(async (userId: string, roleId: string | null) => {
+    try {
+      await assignUserRole(userId, { roleId });
+      showToast('success', roleId ? 'Rol asignado correctamente' : 'Rol removido correctamente');
+      usersResult.run();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error al cambiar rol';
+      showToast('error', msg);
+      usersResult.run(); // Recargar para mostrar el estado real
+    }
+  }, [usersResult]);
 
   // Handlers de filtros
   const handleFilterChange = useCallback((filters: Pick<UserListRequest, 'filterEmail' | 'filterName' | 'filterEnabled'>) => {
@@ -106,8 +126,18 @@ export function UsersPage() {
   }, [currentUserId]);
 
   // Abrir modales
-  const handleCreateOpen = useCallback(() => setCreateModalOpen(true), []);
-  const handleCreateClose = useCallback(() => setCreateModalOpen(false), []);
+  const handleCreateOpen = useCallback(() => {
+    setCreateRoleId(null);
+    setCreateModalOpen(true);
+  }, []);
+  const handleCreateClose = useCallback(() => {
+    setCreateModalOpen(false);
+    setCreateRoleId(null);
+  }, []);
+
+  const setFormDataCreateRole = useCallback((roleId: string | null) => {
+    setCreateRoleId(roleId);
+  }, []);
 
   const handleEditOpen = useCallback((user: UserDto) => {
     setEditingUser(user);
@@ -178,9 +208,9 @@ export function UsersPage() {
 
   // Submit crear usuario
   const handleCreateSubmit = async (data: CreateUserRequest | UpdateUserRequest | ChangePasswordRequest) => {
-    const createData = data as CreateUserRequest;
+    const createData = { ...(data as CreateUserRequest), roleId: createRoleId || undefined } as CreateUserRequest;
     try {
-      await createUser(createData);
+      const response = await createUser(createData);
       showToast('success', 'Usuario creado correctamente');
       handleCreateClose();
       usersResult.run();
@@ -329,6 +359,8 @@ export function UsersPage() {
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
         renderActions={renderActions}
+        roles={rolesResult.data ?? []}
+        onRoleChange={handleRoleChange}
       />
 
       {/* Modals */}
@@ -339,6 +371,9 @@ export function UsersPage() {
         title="Crear usuario"
         onSubmit={handleCreateSubmit}
         loading={usersResult.loading}
+        roles={rolesResult.data ?? []}
+        selectedRoleId={createRoleId}
+        onRoleChange={setFormDataCreateRole}
       />
 
       <UserModal
@@ -346,9 +381,11 @@ export function UsersPage() {
         onClose={handleEditClose}
         mode="edit"
         title="Editar usuario"
-        initialData={useMemo(() => (editingUser ? { fullName: editingUser.fullName, enabled: editingUser.enabled } : {}), [editingUser])}
+        initialData={useMemo(() => (editingUser ? { fullName: editingUser.fullName, enabled: editingUser.enabled, roleId: editingUser.roleId } : {}), [editingUser])}
         onSubmit={handleEditSubmit}
         loading={usersResult.loading}
+        roles={rolesResult.data ?? []}
+        selectedRoleId={editingUser?.roleId ?? null}
       />
 
       <UserModal

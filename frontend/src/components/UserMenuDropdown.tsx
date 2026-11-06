@@ -4,12 +4,14 @@ export function UserMenuDropdown({
   onClose,
   userName,
   userEmail,
+  userRole,
   onChangePassword,
 }: {
   open: boolean;
   onClose: () => void;
   userName: string;
   userEmail: string;
+  userRole?: string | null;
   onChangePassword?: () => void;
 }) {
   if (!open) return null;
@@ -31,6 +33,11 @@ export function UserMenuDropdown({
           <div className="flex-1 min-w-0">
             <h3 className="text-sm font-bold text-navy-900">{userName}</h3>
             <p className="text-xs text-slate-500 truncate">{userEmail}</p>
+            {userRole && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 mt-0.5">
+                Rol: {userRole}
+              </span>
+            )}
           </div>
         </div>
       </div>

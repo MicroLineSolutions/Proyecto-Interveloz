@@ -9,6 +9,7 @@ public record UserDto(
         String email,
         String fullName,
         boolean enabled,
+        UUID roleId,
         Instant createdAt,
         Instant updatedAt
 ) {

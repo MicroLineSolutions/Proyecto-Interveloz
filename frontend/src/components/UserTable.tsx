@@ -1,5 +1,5 @@
 import type { ReactNode, ChangeEvent } from 'react';
-import type { UserDto, UserListRequest } from '../types/api';
+import type { UserDto, UserListRequest, RoleDto } from '../types/api';
 import { StatusBadge } from './StatusBadge';
 import { Pagination } from './Pagination';
 
@@ -30,6 +30,10 @@ interface UserTableProps {
   onPageSizeChange: (size: number) => void;
   /** Render prop para acciones por fila. */
   renderActions?: (user: UserDto) => ReactNode;
+  /** Roles disponibles para el selector inline. */
+  roles?: RoleDto[];
+  /** Callback al cambiar rol de un usuario. */
+  onRoleChange?: (userId: string, roleId: string | null) => void;
 }
 
 type SortableField = 'email' | 'fullName' | 'enabled' | 'createdAt';
@@ -97,6 +101,8 @@ export function UserTable({
   onPageChange,
   onPageSizeChange,
   renderActions,
+  roles,
+  onRoleChange,
 }: UserTableProps) {
   const selectableUsers = users.filter((u) => u.id !== currentUserId);
   const allSelected = selectableUsers.length > 0 && selectableUsers.every((u) => selectedIds.includes(u.id));
@@ -127,6 +133,9 @@ export function UserTable({
                 <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider w-12" />
                 <SortableHeader field="email" label="Email" request={request} onSort={onSort} />
                 <SortableHeader field="fullName" label="Nombre" request={request} onSort={onSort} />
+                <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  Rol
+                </th>
                 <SortableHeader field="enabled" label="Estado" request={request} onSort={onSort} />
                 <SortableHeader field="createdAt" label="Creado" request={request} onSort={onSort} />
                 <th scope="col" className="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider" />
@@ -137,6 +146,7 @@ export function UserTable({
                 <tr key={i} className="animate-pulse">
                   <td className="px-4 py-4"><div className="h-4 w-4 bg-slate-200 rounded" /></td>
                   <td className="px-4 py-4"><div className="h-4 w-48 bg-slate-200 rounded" /></td>
+                  <td className="px-4 py-4"><div className="h-4 w-36 bg-slate-200 rounded" /></td>
                   <td className="px-4 py-4"><div className="h-4 w-36 bg-slate-200 rounded" /></td>
                   <td className="px-4 py-4"><div className="h-4 w-20 bg-slate-200 rounded" /></td>
                   <td className="px-4 py-4"><div className="h-4 w-28 bg-slate-200 rounded" /></td>
@@ -191,6 +201,9 @@ export function UserTable({
               </th>
               <SortableHeader field="email" label="Email" request={request} onSort={onSort} />
               <SortableHeader field="fullName" label="Nombre" request={request} onSort={onSort} />
+              <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Rol
+              </th>
               <SortableHeader field="enabled" label="Estado" request={request} onSort={onSort} />
               <SortableHeader field="createdAt" label="Creado" request={request} onSort={onSort} />
               <th scope="col" className="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -216,6 +229,36 @@ export function UserTable({
                 </td>
                 <td className="px-4 py-4">
                   <span className="text-navy-900">{user.fullName}</span>
+                </td>
+                <td className="px-4 py-4">
+                  {roles && roles.length > 0 ? (
+                    user.id === currentUserId ? (
+                      // Usuario actual: mostrar rol como badge (no editable)
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                        {user.roleId
+                          ? roles.find((r) => r.id === user.roleId)?.name || 'Desconocido'
+                          : 'Sin rol'}
+                      </span>
+                    ) : (
+                      // Otros usuarios: select editable
+                      <select
+                        value={user.roleId ?? ''}
+                        onChange={(e) => onRoleChange?.(user.id, e.target.value || null)}
+                        disabled={loading}
+                        className="text-sm border border-slate-300 rounded-lg px-2 py-1 bg-white focus:ring-2 focus:ring-gold-500 focus:border-transparent outline-none"
+                        aria-label={`Cambiar rol de ${user.email}`}
+                      >
+                        <option value="">Sin rol</option>
+                        {roles.map((role) => (
+                          <option key={role.id} value={role.id}>
+                            {role.name}
+                          </option>
+                        ))}
+                      </select>
+                    )
+                  ) : (
+                    <span className="text-slate-400 text-sm">{user.roleId ? 'Cargando...' : 'Sin rol'}</span>
+                  )}
                 </td>
                 <td className="px-4 py-4">
                   <StatusBadge label="" value={user.enabled ? 'UP' : 'DOWN'} />

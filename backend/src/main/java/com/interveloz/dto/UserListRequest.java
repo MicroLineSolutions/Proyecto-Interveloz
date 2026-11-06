@@ -23,7 +23,9 @@ public record UserListRequest(
 
         String filterName,
 
-        Boolean filterEnabled
+        Boolean filterEnabled,
+
+        java.util.UUID filterRoleId
 ) {
     public int pageOrDefault() {
         return page != null ? page : 0;

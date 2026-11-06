@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.UUID;
+
 /** Request para crear un nuevo usuario. */
 public record CreateUserRequest(
         @Email(message = "Email inválido")
@@ -21,6 +23,8 @@ public record CreateUserRequest(
 
         @NotBlank(message = "Nombre completo es obligatorio")
         @Size(max = 255, message = "Nombre completo no puede exceder 255 caracteres")
-        String fullName
+        String fullName,
+
+        UUID roleId
 ) {
 }

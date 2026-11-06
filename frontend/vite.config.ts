@@ -18,11 +18,30 @@ declare const process: {
  */
 const backendOrigin = process.env.BACKEND_ORIGIN ?? 'http://localhost:8080';
 
+/*
+ * HMR configuration for Docker. When running in Docker with port mapping
+ * (host:5174 -> container:5173), the HMR WebSocket needs to know the public
+ * host/port to connect correctly from the browser.
+ * 
+ * Set HMR_ENABLED=false to disable HMR if WebSocket issues persist.
+ */
+const hmrEnabled = process.env.HMR_ENABLED !== 'false';
+const hmrHost = process.env.HMR_HOST ?? 'localhost';
+const hmrPort = process.env.HMR_PORT ?? '5174';
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     host: true,
     port: 5173,
+    hmr: hmrEnabled
+      ? {
+          host: hmrHost,
+          port: parseInt(hmrPort, 10),
+          protocol: 'ws',
+          clientPort: parseInt(hmrPort, 10),
+        }
+      : false,
     proxy: {
       '/api': {
         target: backendOrigin,

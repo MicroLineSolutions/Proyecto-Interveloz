@@ -1,6 +1,7 @@
 import type { FormEvent, ChangeEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { CreateUserRequest, UpdateUserRequest, ChangePasswordRequest } from '../types/api';
+import type { CreateUserRequest, UpdateUserRequest, ChangePasswordRequest, RoleDto } from '../types/api';
+import { getRoles } from '../services/api';
 
 type UserModalMode = 'create' | 'edit' | 'change-password';
 
@@ -23,6 +24,12 @@ interface UserModalProps {
   error?: string | null;
   /** Cuando es true (cambio de propia contraseña), exige currentPassword. Cuando es false (admin), no lo pide. */
   isSelfChange?: boolean;
+  /** Roles disponibles para el selector. */
+  roles?: RoleDto[];
+  /** Rol seleccionado (id). */
+  selectedRoleId?: string | null;
+  /** Callback al cambiar rol. */
+  onRoleChange?: (roleId: string | null) => void;
 }
 
 /** Input de contraseña con botón mostrar/ocultar. */
@@ -92,6 +99,9 @@ export function UserModal({
   loading = false,
   error = null,
   isSelfChange = false,
+  roles = [],
+  selectedRoleId = null,
+  onRoleChange,
 }: UserModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
@@ -304,6 +314,29 @@ export function UserModal({
                 )}
               </div>
 
+              {roles && roles.length > 0 && (
+                <div>
+                  <label htmlFor="roleId" className="label">
+                    Rol (opcional)
+                  </label>
+                  <select
+                    id="roleId"
+                    name="roleId"
+                    value={selectedRoleId ?? ''}
+                    onChange={(e) => onRoleChange?.(e.target.value || null)}
+                    className="input"
+                    disabled={loading}
+                  >
+                    <option value="">Sin rol</option>
+                    {roles.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name} {role.description && `— ${role.description}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div>
                 <label htmlFor="password" className="label">
                   Contraseña
@@ -371,6 +404,29 @@ export function UserModal({
                   <span className="hint text-red-500" role="alert">{errors.fullName}</span>
                 )}
               </div>
+
+              {roles && roles.length > 0 && (
+                <div>
+                  <label htmlFor="editRoleId" className="label">
+                    Rol
+                  </label>
+                  <select
+                    id="editRoleId"
+                    name="roleId"
+                    value={selectedRoleId ?? ''}
+                    onChange={(e) => onRoleChange?.(e.target.value || null)}
+                    className="input"
+                    disabled={loading}
+                  >
+                    <option value="">Sin rol</option>
+                    {roles.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name} {role.description && `— ${role.description}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div className="flex items-center gap-3">
                 <input

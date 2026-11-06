@@ -52,6 +52,9 @@ services:
       - backend
     environment:
       BACKEND_ORIGIN: http://backend:8080
+      HMR_HOST: localhost
+      HMR_PORT: "${FRONTEND_PORT:-5173}"
+      HMR_ENABLED: "false"
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
     # NOTE: no bind mounts from the host here. This repo lives on a network

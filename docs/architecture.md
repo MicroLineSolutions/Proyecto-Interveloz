@@ -62,3 +62,15 @@ Servicios: `db` (PostgreSQL 18, healthcheck, volumen con datos), `backend` (buil
 ## Pendiente (intencionadamente fuera de esta etapa)
 
 Autenticación real y usuarios, roles, esquema de negocio, contratos/PQRS/incidencias, reportes, integraciones externas — restricciones explícitas del usuario para esta etapa.
+
+## Modelo de Autorización (Diseño — ADR-0009)
+
+El modelo de roles y permisos está documentado en [ADR-0009](../decisions/ADR-0009-role-permission-model.md). Resumen:
+
+- **Permisos maestros** (catálogo inmutable): `code` = `<MODULO>_<ACCION>` (ej: `USUARIOS_CREAR`, `USUARIOS_ACCESO`).
+- **Dos capas**: `*_ACCESO` (visibilidad menú + guarda ruta) + acciones granulares (`CREAR`, `EDITAR`, `BLOQUEAR`, etc.).
+- **1 rol por usuario** (`User.roleId` FK único) → evita contradicciones.
+- **API**: CRUD roles, asignación permisos a rol, asignación rol a usuario, catálogo read-only.
+- **Frontend**: pantalla `/roles` con modal árbol por pantalla; selector de rol en `UserModal`/`UserTable`.
+- **Patrón de replicación**: cada nuevo módulo añade sus permisos al seed y sigue la misma UI/endpoint.
+- **Enforcement real**: fase posterior (ADR-0004 actual = `permitAll`).

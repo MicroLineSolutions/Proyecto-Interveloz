@@ -57,6 +57,7 @@ export interface UserDto {
   email: string;
   fullName: string;
   enabled: boolean;
+  roleId: string | null;
   createdAt: string;
   updatedAt: string | null;
 }
@@ -66,6 +67,7 @@ export interface CreateUserRequest {
   email: string;
   password: string;
   fullName: string;
+  roleId?: string | null;
 }
 
 /** Request para actualizar usuario */
@@ -105,6 +107,7 @@ export interface UserListRequest {
   filterEmail?: string;
   filterName?: string;
   filterEnabled?: boolean;
+  filterRoleId?: string;
 }
 
 /** Respuesta paginada de usuarios */
@@ -114,4 +117,46 @@ export interface UserListResponse {
   page: number;
   size: number;
   totalPages: number;
+}
+
+/** Permission DTO (catálogo) */
+export interface PermissionDto {
+  id: string;
+  code: string;
+  screen: string;
+  action: string;
+  description: string;
+  isSystem: boolean;
+}
+
+/** Role DTO */
+export interface RoleDto {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string | null;
+  permissions: PermissionDto[];
+}
+
+/** Request para crear rol */
+export interface CreateRoleRequest {
+  name: string;
+  description: string;
+}
+
+/** Request para actualizar rol */
+export interface UpdateRoleRequest {
+  name: string;
+  description: string;
+}
+
+/** Request para asignar permisos a un rol */
+export interface AssignPermissionsRequest {
+  permissionIds: string[];
+}
+
+/** Request para asignar rol a usuario */
+export interface AssignUserRoleRequest {
+  roleId: string | null;
 }
