@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -12,41 +12,45 @@ declare const process: {
 };
 
 /*
- * API origin for the dev-server proxy. Inside Docker Compose the backend is
- * reachable as http://backend:8080, injected via the BACKEND_ORIGIN variable;
- * outside Docker the default is the local backend port.
+ * Vite config with dynamic proxy based on environment.
+ * In Docker Compose, BACKEND_ORIGIN is set to http://backend:8080.
+ * For local development, defaults to http://localhost:8080.
  */
-const backendOrigin = process.env.BACKEND_ORIGIN ?? 'http://localhost:8080';
+export default defineConfig(({ mode }) => {
+  // Load env vars so they're available in config
+  const env = loadEnv(mode, '.', '');
+  const backendOrigin = env.BACKEND_ORIGIN || 'http://localhost:8080';
 
-/*
- * HMR configuration for Docker. When running in Docker with port mapping
- * (host:5174 -> container:5173), the HMR WebSocket needs to know the public
- * host/port to connect correctly from the browser.
- * 
- * Set HMR_ENABLED=false to disable HMR if WebSocket issues persist.
- */
-const hmrEnabled = process.env.HMR_ENABLED !== 'false';
-const hmrHost = process.env.HMR_HOST ?? 'localhost';
-const hmrPort = process.env.HMR_PORT ?? '5174';
+  /*
+   * HMR configuration for Docker. When running in Docker with port mapping
+   * (host:5174 -> container:5173), the HMR WebSocket needs to know the public
+   * host/port to connect correctly from the browser.
+   * 
+   * Set HMR_ENABLED=false to disable HMR if WebSocket issues persist.
+   */
+  const hmrEnabled = env.HMR_ENABLED !== 'false';
+  const hmrHost = env.HMR_HOST || 'localhost';
+  const hmrPort = env.HMR_PORT || '5174';
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    host: true,
-    port: 5173,
-    hmr: hmrEnabled
-      ? {
-          host: hmrHost,
-          port: parseInt(hmrPort, 10),
-          protocol: 'ws',
-          clientPort: parseInt(hmrPort, 10),
-        }
-      : false,
-    proxy: {
-      '/api': {
-        target: backendOrigin,
-        changeOrigin: true,
+  return {
+    plugins: [react(), tailwindcss()],
+    server: {
+      host: true,
+      port: 5173,
+      hmr: hmrEnabled
+        ? {
+            host: hmrHost,
+            port: parseInt(hmrPort, 10),
+            protocol: 'ws',
+            clientPort: parseInt(hmrPort, 10),
+          }
+        : false,
+      proxy: {
+        '/api': {
+          target: backendOrigin,
+          changeOrigin: true,
+        },
       },
     },
-  },
+  };
 });

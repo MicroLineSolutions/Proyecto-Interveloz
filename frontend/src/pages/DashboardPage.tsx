@@ -1,6 +1,5 @@
-import { useAsync } from '../hooks/useAsync';
-import { getHealth, getTasks } from '../services/api';
-import type { HealthResponse, TaskDto } from '../types/api';
+import { useTasks } from '../hooks/useTasks';
+import { useSystemHealth } from '../hooks/useSystemHealth';
 import { StatusBadge } from '../components/StatusBadge';
 import { Widget } from '../components/Widget';
 
@@ -31,9 +30,9 @@ function StatCard({ title, value, icon, iconBg, iconColor }: StatCardProps) {
 
 /** Sección de estado del sistema (panel derecho del mockup) - versión dark con Widget base. */
 function SystemStatusPanel() {
-  const health = useAsync<HealthResponse>(getHealth, true);
+  const { components: healthComponents, loading: healthLoading } = useSystemHealth();
 
-  const components = [
+  const componentList = [
     { key: 'database', label: 'Base de datos', icon: '🗄️' },
     { key: 'flowable', label: 'Motor BPMN', icon: '⚙️' },
     { key: 'api', label: 'API REST', icon: '🌐' },
@@ -47,10 +46,10 @@ function SystemStatusPanel() {
       className="h-full"
     >
       <div className="w-full space-y-4">
-        {health.loading ? (
+        {healthLoading ? (
           <div className="space-y-4">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="flex items-center gap-3">
+            {componentList.map((comp) => (
+              <div key={comp.key} className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-navy-700/50 animate-pulse" />
                 <div className="flex-1">
                   <div className="h-4 w-3/4 bg-navy-700/50 animate-pulse rounded" />
@@ -59,11 +58,9 @@ function SystemStatusPanel() {
               </div>
             ))}
           </div>
-        ) : health.error ? (
-          <div className="text-center text-red-400">Error al cargar estado</div>
         ) : (
-          components.map((comp) => {
-            const status = health.data?.components?.[comp.key] ?? 'UNKNOWN';
+          componentList.map((comp) => {
+            const status = healthComponents?.[comp.key] ?? 'UNKNOWN';
             const isUp = status === 'UP';
             return (
               <div key={comp.key} className="flex items-center gap-3">
@@ -71,7 +68,7 @@ function SystemStatusPanel() {
                 <div className="flex-1">
                   <div className="font-medium text-white">{comp.label}</div>
                   <div className="text-sm text-slate-400">
-                    {isUp ? 'Operativo' : 'Fuera de servicio'}
+                    {isUp ? 'Operativo' : status === 'DOWN' ? 'Fuera de servicio' : 'No disponible'}
                   </div>
                 </div>
                 <StatusBadge label="" value={status} />
@@ -147,9 +144,9 @@ function RecentProjectsTable() {
 }
 
 export function DashboardPage() {
-  const tasks = useAsync<TaskDto[]>(getTasks, true);
+  const { pendingTasks } = useTasks();
 
-  const tasksCount = tasks.data?.length ?? 0;
+  const tasksCount = pendingTasks.length;
   const projectsActive = 12;
   const teamMembers = 24;
   const productivity = 87;

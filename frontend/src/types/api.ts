@@ -33,6 +33,8 @@ export interface TaskDto {
   processInstanceId: string;
   processKey: string;
   created: string;
+  priority?: number | null;
+  dueDate?: string | null;
 }
 
 /** Body of `POST /api/tasks/{taskId}/complete` (200 on success). */

@@ -7,6 +7,8 @@ import { changePassword, getUsers, getRoles } from '../services/api';
 import { me, type MeResponse } from '../services/auth';
 import { useAsync } from '../hooks/useAsync';
 import { usePermissions } from '../hooks/usePermissions';
+import { SystemStatusCompact } from '../components/SystemStatusWidget';
+import { useTasks } from '../hooks/useTasks';
 import { Permissions, type PermissionCode } from '../types/permissions';
 import type { UserListResponse, ChangePasswordRequest } from '../types/api';
 
@@ -46,6 +48,16 @@ const navItems: NavItem[] = [
     permission: Permissions.DASHBOARD_ACCESO,
   },
   {
+    label: 'Estado del Sistema',
+    path: '/system-status',
+    icon: (
+      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+      </svg>
+    ),
+    permission: Permissions.SISTEMA_ESTADO_ACCESO,
+  },
+  {
     label: 'Usuarios',
     path: '/usuarios',
     icon: (
@@ -79,6 +91,7 @@ function getInitials(name: string): string {
 export function DashboardLayout() {
   const isMobile = useIsMobile();
   const { hasPermission } = usePermissions();
+  const { pendingTasks } = useTasks();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [taskDropdownOpen, setTaskDropdownOpen] = useState(false);
@@ -346,17 +359,8 @@ export function DashboardLayout() {
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Estados sistema */}
-            <div className="flex items-center gap-2 hidden lg:flex">
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 rounded-full text-emerald-700 text-xs font-medium border border-emerald-100">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>Base de datos activa</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 rounded-full text-emerald-700 text-xs font-medium border border-emerald-100">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>Sistema API en línea</span>
-              </div>
-            </div>
+            {/* Estados sistema - dinámicos desde /api/health via SystemStatusCompact */}
+            <SystemStatusCompact />
 
             {/* Widget fecha */}
             <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-full text-slate-700 text-sm font-medium border border-slate-100">
@@ -376,7 +380,11 @@ export function DashboardLayout() {
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                   </svg>
-                  <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full border border-white" />
+                  {pendingTasks.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-5 h-5 min-w-[1.25rem] bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center border-2 border-white">
+                      {pendingTasks.length > 9 ? '9+' : pendingTasks.length}
+                    </span>
+                  )}
                 </button>
                 <div ref={taskDropdownRef}>
                   <TaskDropdown open={taskDropdownOpen} onClose={() => setTaskDropdownOpen(false)} />

@@ -5,6 +5,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { UsersPage } from './pages/UsersPage';
 import { RolesPage } from './pages/RolesPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
+import { SystemStatusPage } from './pages/SystemStatusPage';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
@@ -43,6 +44,7 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="usuarios" element={<UsersPage />} />
           <Route path="roles" element={<RolesPage />} />
+          <Route path="system-status" element={<SystemStatusPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

@@ -51,6 +51,9 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   return fetchWithAuth<T>(path, init);
 }
 
+export { type HealthResponse } from '../types/api';
+export { type TaskDto } from '../types/api';
+
 /** `GET /api/health` → `{"status":"UP","components":{"database":"UP",...}}`. */
 export function getHealth(): Promise<HealthResponse> {
   return apiRequest<HealthResponse>('/api/health');

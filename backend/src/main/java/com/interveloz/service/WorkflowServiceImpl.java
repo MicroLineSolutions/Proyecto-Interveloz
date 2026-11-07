@@ -106,7 +106,9 @@ public class WorkflowServiceImpl implements WorkflowService {
             processKey = definition != null ? definition.getKey() : null;
         }
         String created = task.getCreateTime() != null ? task.getCreateTime().toInstant().toString() : null;
-        return new TaskDto(task.getId(), task.getName(), task.getProcessInstanceId(), processKey, created);
+        Integer priority = task.getPriority();
+        String dueDate = task.getDueDate() != null ? task.getDueDate().toInstant().toString() : null;
+        return new TaskDto(task.getId(), task.getName(), task.getProcessInstanceId(), processKey, created, priority, dueDate);
     }
 
     private static Map<String, Object> toMutable(Map<String, Object> variables) {

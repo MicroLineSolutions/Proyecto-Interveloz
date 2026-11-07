@@ -1,5 +1,5 @@
 /**
- * Permission codes matching the backend database seed (V6 migration).
+ * Permission codes matching the backend database seed (V7 migration).
  * Use these constants to check for permissions in the frontend.
  */
 export const Permissions = {
@@ -24,6 +24,9 @@ export const Permissions = {
   ROLES_EDITAR: 'ROLES_EDITAR',
   ROLES_ASIGNAR_PERMISOS: 'ROLES_ASIGNAR_PERMISOS',
   ROLES_ELIMINAR: 'ROLES_ELIMINAR',
+
+  // Sistema
+  SISTEMA_ESTADO_ACCESO: 'SISTEMA_ESTADO_ACCESO',
 } as const;
 
 export type PermissionCode = typeof Permissions[keyof typeof Permissions];
