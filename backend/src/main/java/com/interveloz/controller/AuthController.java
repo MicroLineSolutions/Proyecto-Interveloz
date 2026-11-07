@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -80,7 +81,22 @@ public class AuthController {
         }
         String email = authentication.getName();
         var user = authService.findByEmail(email);
-        return ResponseEntity.ok(new MeResponse(user.getEmail(), user.getFullName()));
+        
+        // Obtener nombre del rol si existe
+        String roleName = null;
+        UUID roleId = user.getRoleId();
+        if (roleId != null) {
+            try {
+                var role = userService.findRoleById(roleId);
+                if (role != null) {
+                    roleName = role.getName();
+                }
+            } catch (Exception e) {
+                // Ignorar si no se encuentra el rol
+            }
+        }
+        
+        return ResponseEntity.ok(new MeResponse(user.getId().toString(), user.getEmail(), user.getFullName(), roleId != null ? roleId.toString() : null, roleName));
     }
 
     @PostMapping("/change-password")
@@ -113,5 +129,5 @@ public class AuthController {
 
     public record LoginRequest(String email, String password) {}
     public record LoginResponse(String token) {}
-    public record MeResponse(String email, String fullName) {}
+    public record MeResponse(String id, String email, String fullName, String roleId, String roleName) {}
 }

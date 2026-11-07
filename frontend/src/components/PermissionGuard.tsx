@@ -1,7 +1,7 @@
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { usePermissions } from '../hooks/usePermissions';
-import { Permissions, type PermissionCode } from '../types/permissions';
+import type { PermissionCode } from '../types/permissions';
 
 interface PermissionGuardProps {
   /** Content to render when user has required permission(s). */

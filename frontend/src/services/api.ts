@@ -44,15 +44,6 @@ export class ApiRequestError extends Error {
   }
 }
 
-async function parseErrorBody(response: Response): Promise<ApiError | null> {
-  try {
-    return (await response.json()) as ApiError;
-  } catch {
-    // Body was not JSON; fall back to the generic status message.
-    return null;
-  }
-}
-
 /**
  * Typed fetch wrapper using the global auth client (handles 403 automatically).
  */

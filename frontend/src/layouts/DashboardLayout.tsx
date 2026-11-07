@@ -7,8 +7,8 @@ import { changePassword, getUsers, getRoles } from '../services/api';
 import { me, type MeResponse } from '../services/auth';
 import { useAsync } from '../hooks/useAsync';
 import { usePermissions } from '../hooks/usePermissions';
-import { Permissions } from '../types/permissions';
-import type { UserListRequest, UserListResponse, ChangePasswordRequest } from '../types/api';
+import { Permissions, type PermissionCode } from '../types/permissions';
+import type { UserListResponse, ChangePasswordRequest } from '../types/api';
 
 /** Hook para detectar si estamos en móvil (< lg = 1024px) */
 function useIsMobile(): boolean {
@@ -43,7 +43,7 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
       </svg>
     ),
-    permission: Permissions.DASHBOARD_ACCESS,
+    permission: Permissions.DASHBOARD_ACCESO,
   },
   {
     label: 'Usuarios',
@@ -53,7 +53,7 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
       </svg>
     ),
-    permission: Permissions.USUARIOS_ACCESS,
+    permission: Permissions.USUARIOS_ACCESO,
   },
   {
     label: 'Roles',
@@ -63,7 +63,7 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
       </svg>
     ),
-    permission: Permissions.ROLES_ACCESS,
+    permission: Permissions.ROLES_ACCESO,
   },
 ];
 
@@ -85,10 +85,59 @@ export function DashboardLayout() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [passwordSelfModalOpen, setPasswordSelfModalOpen] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string>('Usuario');
+  const [userEmail, setUserEmail] = useState<string>('');
   const [userRoleName, setUserRoleName] = useState<string | null>(null);
   const taskDropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+
+  // Obtener datos del usuario autenticado desde /api/auth/me
+  const meResult = useAsync<MeResponse>(() => me(), true);
+
+  // Cargar roles SOLO si el usuario tiene permiso ROLES_LEER
+  const shouldLoadRoles = hasPermission(Permissions.ROLES_LEER);
+  const rolesResult = useAsync(() => getRoles(), shouldLoadRoles);
+
+  // Fetcher estable para usuarios (evita recrear el objeto en cada render)
+  const fetchUsers = useCallback(() => getUsers({ page: 0, size: 50, sortBy: 'email', sortDir: 'asc', filterEmail: undefined, filterName: undefined, filterEnabled: undefined }), []);
+  
+  // Cargar usuarios SOLO si el usuario tiene permiso USUARIOS_LEER
+  const shouldLoadUsers = hasPermission(Permissions.USUARIOS_LEER);
+  const usersResult = useAsync<UserListResponse>(fetchUsers, shouldLoadUsers);
+
+  // Sincronizar datos del usuario cuando llega la respuesta de /api/auth/me
+  useEffect(() => {
+    if (meResult.loading || !meResult.data) return;
+    const data = meResult.data;
+    setCurrentUserId(data.id);
+    setUserName(data.fullName || data.email || 'Usuario');
+    setUserEmail(data.email);
+    setUserRoleName(data.roleName);
+  }, [meResult.data, meResult.loading]);
+
+  // Si tiene permiso USUARIOS_LEER, resolver el id del usuario actual en la lista
+  // (necesario para el cambio de contraseña propio)
+  useEffect(() => {
+    if (!shouldLoadUsers || usersResult.loading || !usersResult.data || !userEmail) return;
+    const user = usersResult.data.users.find(u => u.email === userEmail);
+    if (user) {
+      setCurrentUserId(user.id);
+    }
+  }, [shouldLoadUsers, usersResult.data, usersResult.loading, userEmail]);
+
+  // Si tiene permiso ROLES_LEER, resolver el nombre del rol desde la lista de roles
+  // (fallback si no vino en /api/auth/me)
+  useEffect(() => {
+    if (!shouldLoadRoles || rolesResult.loading || !rolesResult.data || !currentUserId) return;
+    // En este punto ya tendríamos roleName del me(), pero por si acaso
+    if (!userRoleName && meResult.data?.roleId && rolesResult.data) {
+      const role = rolesResult.data.find(r => r.id === meResult.data!.roleId);
+      if (role) {
+        setUserRoleName(role.name);
+      }
+    }
+  }, [shouldLoadRoles, rolesResult.data, rolesResult.loading, currentUserId, userRoleName, meResult.data?.roleId]);
 
   useEffect(() => {
     function handleResize(): void {
@@ -133,7 +182,6 @@ export function DashboardLayout() {
     if (!currentUserId) return;
     try {
       await changePassword(currentUserId, data as ChangePasswordRequest);
-      // Show toast - we need a toast mechanism. For now just alert.
       alert('Contraseña cambiada correctamente');
       closePasswordSelfModal();
     } catch (err) {
@@ -151,48 +199,6 @@ export function DashboardLayout() {
     setSidebarOpen(false);
   }
 
-  const token = localStorage.getItem('interveloz_jwt');
-  let userName = 'Usuario';
-  let userEmail = '';
-  if (token) {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      userName = payload.fullName || payload.sub || 'Usuario';
-      userEmail = payload.sub || '';
-    } catch {
-      // ignore
-    }
-  }
-
-  // Cargar roles para resolver el nombre del rol del usuario actual
-  const rolesResult = useAsync(() => getRoles(), true);
-
-  // Fetcher estable para usuarios (evita recrear el objeto en cada render)
-  const fetchUsers = useCallback(() => getUsers({ page: 0, size: 50, sortBy: 'email', sortDir: 'asc', filterEmail: undefined, filterName: undefined, filterEnabled: undefined }), []);
-  
-  // Resolver el id del usuario actual y su rol para permitir cambio de contraseña propio
-  const usersResult = useAsync<UserListResponse>(fetchUsers, false);
-
-  // Fetch inicial: solo cuando cambia userEmail (al login/logout)
-  useEffect(() => {
-    if (!userEmail) return;
-    void usersResult.run();
-    // rolesResult ya corre con immediate=true
-  }, [userEmail, usersResult.run]);
-
-  // Leer datos cuando llegan (sin volver a hacer fetch)
-  useEffect(() => {
-    if (!userEmail || usersResult.loading || rolesResult.loading) return;
-    const user = usersResult.data?.users.find(u => u.email === userEmail);
-    setCurrentUserId(user?.id ?? null);
-    if (user?.roleId && rolesResult.data) {
-      const role = rolesResult.data.find(r => r.id === user.roleId);
-      setUserRoleName(role?.name ?? null);
-    } else {
-      setUserRoleName(null);
-    }
-  }, [userEmail, usersResult.data, rolesResult.data]);
-
   const isActive = (path: string): boolean =>
     location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
 
@@ -209,8 +215,6 @@ export function DashboardLayout() {
     month: 'long',
     day: 'numeric',
   });
-
-  // Saludo según hora (ya no se usa, se eliminó el saludo en breadcrumb)
 
   // Breadcrumb items basados en la ruta actual
   const getBreadcrumbItems = (pathname: string) => {
@@ -253,7 +257,7 @@ export function DashboardLayout() {
               Navegación
             </p>
             {navItems
-              .filter((item) => !item.permission || hasPermission(item.permission))
+              .filter((item) => !item.permission || hasPermission(item.permission as PermissionCode))
               .map((item) => (
                 <Link
                   key={item.path}

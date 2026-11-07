@@ -1,9 +1,9 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useAsync } from '../hooks/useAsync';
 import { usePermissions } from '../hooks/usePermissions';
 import { Permissions } from '../types/permissions';
-import type { RoleDto, PermissionDto, CreateRoleRequest, UpdateRoleRequest, AssignPermissionsRequest } from '../types/api';
-import { getRoles, getRole, createRole, updateRole, deleteRole, getRolePermissions, assignRolePermissions, getPermissionsByScreen } from '../services/api';
+import type { RoleDto, PermissionDto, CreateRoleRequest, UpdateRoleRequest } from '../types/api';
+import { getRoles, createRole, updateRole, deleteRole, getRolePermissions, assignRolePermissions, getPermissionsByScreen } from '../services/api';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 
 /** Estado de la UI para notificaciones toast. */
@@ -88,19 +88,6 @@ export function RolesPage() {
 
   const handleFilterClear = useCallback(() => {
     setRequest((prev) => ({ ...prev, filterName: '', page: 0 }));
-  }, []);
-
-  // Handlers de paginación/ordenación
-  const handleSort = useCallback((sortBy: string, sortDir: 'asc' | 'desc') => {
-    setRequest((prev) => ({ ...prev, sortBy, sortDir, page: 0 }));
-  }, []);
-
-  const handlePageChange = useCallback((page: number) => {
-    setRequest((prev) => ({ ...prev, page }));
-  }, []);
-
-  const handlePageSizeChange = useCallback((size: number) => {
-    setRequest((prev) => ({ ...prev, size, page: 0 }));
   }, []);
 
   // Abrir modales
@@ -204,16 +191,6 @@ export function RolesPage() {
         ? prev.filter((id) => id !== permissionId)
         : [...prev, permissionId]
     );
-  };
-
-  // Toggle todos los permisos de una pantalla
-  const toggleScreenPermissions = (screen: string, permissions: PermissionDto[]) => {
-    const allSelected = permissions.every((p) => selectedPermissionIds.includes(p.id));
-    if (allSelected) {
-      setSelectedPermissionIds((prev) => prev.filter((id) => !permissions.some((p) => p.id === id)));
-    } else {
-      setSelectedPermissionIds((prev) => [...prev, ...permissions.map((p) => p.id)]);
-    }
   };
 
   // Render acciones por fila
@@ -413,7 +390,6 @@ export function RolesPage() {
           permissionsByScreen={permissionsByScreenResult.data}
           selectedPermissionIds={selectedPermissionIds}
           onTogglePermission={togglePermission}
-          onToggleScreenPermissions={toggleScreenPermissions}
           loading={rolesResult.loading}
         />
       )}
@@ -575,11 +551,10 @@ interface PermissionsModalProps {
   permissionsByScreen: PermissionsByScreen;
   selectedPermissionIds: string[];
   onTogglePermission: (permissionId: string) => void;
-  onToggleScreenPermissions: (screen: string, permissions: PermissionDto[]) => void;
   loading: boolean;
 }
 
-function PermissionsModal({ open, onClose, onSubmit, roleName, permissionsByScreen, selectedPermissionIds, onTogglePermission, onToggleScreenPermissions, loading }: PermissionsModalProps) {
+function PermissionsModal({ open, onClose, onSubmit, roleName, permissionsByScreen, selectedPermissionIds, onTogglePermission, loading }: PermissionsModalProps) {
   const screenOrder = ['USUARIOS', 'ROLES', 'TAREAS', 'CUENTA', 'SISTEMA', 'BASE_DATOS', 'API', 'DASHBOARD'];
 
   if (!open) return null;
@@ -609,8 +584,6 @@ function PermissionsModal({ open, onClose, onSubmit, roleName, permissionsByScre
 
               const acceso = permissions.find(p => p.action === 'ACCESO');
               const acciones = permissions.filter(p => p.action !== 'ACCESO');
-              const allSelected = permissions.every(p => selectedPermissionIds.includes(p.id));
-              const someSelected = permissions.some(p => selectedPermissionIds.includes(p.id));
 
               return (
                 <div key={screen} className="border border-slate-200 rounded-lg overflow-hidden">

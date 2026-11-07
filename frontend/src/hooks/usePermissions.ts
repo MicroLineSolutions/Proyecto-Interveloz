@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Permissions, type PermissionCode } from '../types/permissions';
+import type { PermissionCode } from '../types/permissions';
 
 const TOKEN_KEY = 'interveloz_jwt';
 

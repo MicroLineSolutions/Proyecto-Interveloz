@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useAsync } from '../hooks/useAsync';
 import { usePermissions } from '../hooks/usePermissions';
 import { Permissions } from '../types/permissions';
-import type { UserDto, UserListRequest, BulkActionRequest, CreateUserRequest, UpdateUserRequest, ChangePasswordRequest, RoleDto } from '../types/api';
+import type { UserDto, UserListRequest, BulkActionRequest, CreateUserRequest, UpdateUserRequest, ChangePasswordRequest } from '../types/api';
 import { getUsers, createUser, updateUser, changePassword, bulkActionUsers } from '../services/api';
 import { getRoles, assignUserRole } from '../services/api';
 import { me, type MeResponse } from '../services/auth';
@@ -220,7 +220,7 @@ export function UsersPage() {
   const handleCreateSubmit = async (data: CreateUserRequest | UpdateUserRequest | ChangePasswordRequest) => {
     const createData = { ...(data as CreateUserRequest), roleId: createRoleId || undefined } as CreateUserRequest;
     try {
-      const response = await createUser(createData);
+      await createUser(createData);
       showToast('success', 'Usuario creado correctamente');
       handleCreateClose();
       usersResult.run();

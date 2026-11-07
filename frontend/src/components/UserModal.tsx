@@ -1,7 +1,6 @@
 import type { FormEvent, ChangeEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { CreateUserRequest, UpdateUserRequest, ChangePasswordRequest, RoleDto } from '../types/api';
-import { getRoles } from '../services/api';
 
 type UserModalMode = 'create' | 'edit' | 'change-password';
 
@@ -345,7 +344,6 @@ export function UserModal({
                   <PasswordInput
                     id="password"
                     name="password"
-                    label="Contraseña"
                     value={formData.password ?? ''}
                     onChange={handleChange}
                     disabled={loading}
@@ -369,7 +367,6 @@ export function UserModal({
                 <PasswordInput
                   id="confirmPassword"
                   name="confirmPassword"
-                  label="Confirmar contraseña"
                   value={formData.confirmPassword ?? ''}
                   onChange={handleChange}
                   disabled={loading}
@@ -455,7 +452,6 @@ export function UserModal({
                   <PasswordInput
                     id="currentPassword"
                     name="currentPassword"
-                    label="Contraseña actual"
                     value={formData.currentPassword ?? ''}
                     onChange={handleChange}
                     disabled={loading}
@@ -478,7 +474,6 @@ export function UserModal({
                   <PasswordInput
                     id="newPassword"
                     name="newPassword"
-                    label="Nueva contraseña"
                     value={formData.newPassword ?? ''}
                     onChange={handleChange}
                     disabled={loading}
@@ -502,7 +497,6 @@ export function UserModal({
                 <PasswordInput
                   id="confirmNewPassword"
                   name="confirmPassword"
-                  label="Confirmar nueva contraseña"
                   value={formData.confirmPassword ?? ''}
                   onChange={handleChange}
                   disabled={loading}

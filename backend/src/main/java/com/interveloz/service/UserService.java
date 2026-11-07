@@ -7,8 +7,10 @@ import com.interveloz.dto.UpdateUserRequest;
 import com.interveloz.dto.UserDto;
 import com.interveloz.dto.UserListRequest;
 import com.interveloz.dto.UserListResponse;
+import com.interveloz.entity.Role;
 import com.interveloz.entity.User;
 import com.interveloz.repository.RolePermissionRepository;
+import com.interveloz.repository.RoleRepository;
 import com.interveloz.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Page;
@@ -30,11 +32,13 @@ import java.util.stream.Collectors;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final RolePermissionRepository rolePermissionRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, RolePermissionRepository rolePermissionRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, RoleRepository roleRepository, RolePermissionRepository rolePermissionRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
         this.rolePermissionRepository = rolePermissionRepository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -200,5 +204,10 @@ public class UserService {
                 user.getCreatedAt(),
                 user.getUpdatedAt()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Role findRoleById(UUID roleId) {
+        return roleRepository.findById(roleId).orElse(null);
     }
 }

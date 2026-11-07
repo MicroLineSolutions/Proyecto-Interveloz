@@ -8,8 +8,11 @@ export interface LoginResponse {
 }
 
 export interface MeResponse {
+  id: string;
   email: string;
   fullName: string;
+  roleId: string | null;
+  roleName: string | null;
 }
 
 export class AuthError extends Error {

@@ -1,5 +1,3 @@
-import { Permissions } from '../types/permissions';
-
 const TOKEN_KEY = 'interveloz_jwt';
 
 /**
@@ -22,9 +20,9 @@ export async function fetchWithAuth<T>(path: string, init?: RequestInit): Promis
 
   // Handle 403 Forbidden - redirect to /403 page
   if (response.status === 403) {
-    // Clear token to force re-login on next visit
+    // Do NOT clear token - 403 means authenticated but not authorized
+    // Token should only be cleared on 401 (unauthenticated) or explicit logout
     if (typeof window !== 'undefined') {
-      localStorage.removeItem(TOKEN_KEY);
       // Use replace to avoid adding to history stack
       window.location.replace('/403');
     }
