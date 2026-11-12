@@ -73,4 +73,4 @@ El modelo de roles y permisos está documentado en [ADR-0009](../decisions/ADR-0
 - **API**: CRUD roles, asignación permisos a rol, asignación rol a usuario, catálogo read-only.
 - **Frontend**: pantalla `/roles` con modal árbol por pantalla; selector de rol en `UserModal`/`UserTable`.
 - **Patrón de replicación**: cada nuevo módulo añade sus permisos al seed y sigue la misma UI/endpoint.
-- **Enforcement real**: fase posterior (ADR-0004 actual = `permitAll`).
+- **Enforcement real**: **ACTIVO** — `@EnableMethodSecurity` habilitado en `SecurityConfig`; `@PreAuthorize("hasAuthority('...')")` en todos los endpoints; pruebas de integración en `SecurityIntegrationTest` validan 200/403/401.

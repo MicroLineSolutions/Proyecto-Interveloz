@@ -1,6 +1,6 @@
 # ADR-0009: Modelo de Roles y Permisos por Acción con Acceso a Pantalla
 
-- Estado: Propuesto (2026-11-05)
+- Estado: **Implementado y Verificado** (2026-11-12)
 - Alcance: Autorización y configuración de accesos
 
 ## Contexto
@@ -11,7 +11,7 @@ La plataforma necesita un sistema de autorización configurable que permita:
 - Asignar un único rol por usuario para evitar contradicciones de permisos.
 - Servir como patrón replicable para todos los módulos futuros (Tareas, Procesos, Sistema, etc.).
 
-Actualmente la seguridad es `permitAll` (ADR-0004). Este ADR define el modelo de datos y API *antes* de activar enforcement real.
+La seguridad era `permitAll` (ADR-0004). Este ADR definió el modelo de datos y API *antes* de activar enforcement real. **Enforcement activado en TD-001 (2026-11-12): `@EnableMethodSecurity` + `@PreAuthorize` en controladores + `SecurityIntegrationTest` verificado.**
 
 ## Decisión
 
@@ -122,12 +122,12 @@ Al crear un módulo nuevo (ej: `REPORTES`):
 | **OPERADOR_USUARIOS** | Operador de usuarios con gestión completa | 9 permisos USUARIOS (ACCESO, LEER, CREAR, EDITAR, CAMBIAR_PASS, CAMBIAR_PASS_PROPIO, BLOQUEAR, DESBLOQUEAR, ELIMINAR) |
 | **USUARIO** | Usuario básico sin permisos de administración | Solo `USUARIOS_CAMBIAR_PASS_PROPIO` (cambiar su propia contraseña) |
 
-### 11. Enforcement (Futuro, fuera de este ADR)
+### 11. Enforcement (Implementado y Verificado)
 
-- `SecurityConfig`: `.authorizeHttpRequests(...)` con reglas por permiso.
-- `@PreAuthorize("hasAuthority('USUARIOS_CREAR')")` en controllers.
-- Frontend route guards + `hasPermission()` hook.
-- **No se implementa en esta fase**; solo configuración visual.
+- `SecurityConfig`: `@EnableMethodSecurity` habilitado; `authorizeHttpRequests` simplificado a solo `/api/auth/**`, `/api/health` públicos + `anyRequest().authenticated()`; delegación granular a `@PreAuthorize`.
+- `@PreAuthorize("hasAuthority('...')")` en todos los endpoints de `UserController`, `RoleController`, `PermissionController`, `AuthController`.
+- Frontend route guards + `hasPermission()` hook (pendiente frontend sync).
+- **Tests de integración**: `SecurityIntegrationTest` valida 200/201/204 para autorizados, 403 Forbidden para permisos faltantes, 401 Unauthorized para sin token.
 
 ## Consecuencias
 
