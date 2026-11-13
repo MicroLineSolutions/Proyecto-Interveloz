@@ -75,10 +75,23 @@ jobs:
             exit 1
           fi
 
-          # Comprobación del frontend
-          FRONTEND_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:${FRONTEND_PORT}/" || true)
-          if [ "$FRONTEND_STATUS" -ne 200 ]; then
-            echo "Error: El frontend no responde en el puerto ${FRONTEND_PORT} (HTTP $FRONTEND_STATUS)."
+          # Comprobación del frontend con reintentos
+          MAX_FRONTEND_RETRIES=30
+          FRONTEND_COUNT=0
+          until [ $FRONTEND_COUNT -ge $MAX_FRONTEND_RETRIES ]
+          do
+            FRONTEND_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:${FRONTEND_PORT}/" || true)
+            if [ "$FRONTEND_STATUS" -eq 200 ]; then
+              echo "Frontend HTTP / reporta estado OK (200)."
+              break
+            fi
+            echo "Esperando frontend... (intento $((FRONTEND_COUNT+1))/$MAX_FRONTEND_RETRIES)"
+            FRONTEND_COUNT=$((FRONTEND_COUNT+1))
+            sleep 5
+          done
+
+          if [ $FRONTEND_COUNT -eq $MAX_FRONTEND_RETRIES ]; then
+            echo "Error: El frontend no responde en el puerto ${FRONTEND_PORT} tras $MAX_FRONTEND_RETRIES intentos."
             docker compose --env-file "$ENV_FILE" logs --tail=100 frontend
             exit 1
           fi
