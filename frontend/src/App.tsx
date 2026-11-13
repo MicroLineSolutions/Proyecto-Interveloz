@@ -1,3 +1,4 @@
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardLayout } from './layouts/DashboardLayout';
@@ -6,16 +7,51 @@ import { UsersPage } from './pages/UsersPage';
 import { RolesPage } from './pages/RolesPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { SystemStatusPage } from './pages/SystemStatusPage';
+import { me, clearToken } from './services/auth';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
 }
 
 function PrivateRoute({ children }: PrivateRouteProps): React.ReactNode {
-  const token = localStorage.getItem('interveloz_jwt');
-  if (!token) {
+  const [isValidating, setIsValidating] = React.useState(true);
+  const [isAuthenticated, setIsAuthenticated] = React.useState(false);
+
+  React.useEffect(() => {
+    async function validateToken() {
+      const token = localStorage.getItem('interveloz_jwt');
+      if (!token) {
+        setIsValidating(false);
+        setIsAuthenticated(false);
+        return;
+      }
+
+      try {
+        await me();
+        setIsAuthenticated(true);
+      } catch {
+        clearToken();
+        setIsAuthenticated(false);
+      } finally {
+        setIsValidating(false);
+      }
+    }
+
+    validateToken();
+  }, []);
+
+  if (isValidating) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
+        <div>Cargando...</div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
+
   return <>{children}</>;
 }
 
