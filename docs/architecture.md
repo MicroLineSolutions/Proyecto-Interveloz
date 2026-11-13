@@ -74,3 +74,101 @@ El modelo de roles y permisos está documentado en [ADR-0009](../decisions/ADR-0
 - **Frontend**: pantalla `/roles` con modal árbol por pantalla; selector de rol en `UserModal`/`UserTable`.
 - **Patrón de replicación**: cada nuevo módulo añade sus permisos al seed y sigue la misma UI/endpoint.
 - **Enforcement real**: **ACTIVO** — `@EnableMethodSecurity` habilitado en `SecurityConfig`; `@PreAuthorize("hasAuthority('...')")` en todos los endpoints; pruebas de integración en `SecurityIntegrationTest` validan 200/403/401.
+
+## Gestión de Sesión y JWT (TD-002)
+
+El modelo de tokens implementa **Access Token (corta duración)** + **Refresh Token (larga duración con rotación y revocación en BD)**.
+
+### Access Token (JWT)
+- **Expiración**: 15 minutos (configurable via `app.jwt.access-expiration-ms`, default 900000 ms)
+- **Contenido**: `sub` (email), `fullName`, `permissions` (lista de códigos), `jti`, `iat`, `exp`
+- **Firma**: HS256 con secret configurable (`app.jwt.secret`)
+- **Transporte**: Header `Authorization: Bearer <token>`
+- **Almacenamiento frontend**: `localStorage` (solo access token)
+
+### Refresh Token (Opaque String)
+- **Expiración**: 7 días (configurable via `app.jwt.refresh-expiration-ms`, default 604800000 ms)
+- **Formato**: String aleatorio opaco (no JWT) — `UUID + UUID` (72 chars)
+- **Almacenamiento BD**: Tabla `refresh_tokens` con columnas:
+  - `token_hash`: BCrypt hash del token raw (verificación)
+  - `token_lookup`: SHA-256 del token raw (lookup O(1))
+  - `expires_at`, `revoked_at`, `replaced_by_token_id` (rotación)
+- **Transporte**: Cookie `HttpOnly; SameSite=Strict; Path=/api/auth` (inaccesible a JS → XSS-safe)
+- **Rotación**: Cada uso de `/api/auth/refresh` revoca el token anterior y emite uno nuevo
+- **Detección de reutilización**: Si se detecta uso de token ya rotado → revoca **todos** los tokens del usuario (posible robo)
+- **Revocación admin**: `TokenService.revokeAllForUser(userId)` invalida todas las sesiones del usuario
+
+### Endpoints de autenticación
+| Endpoint | Método | Descripción |
+|---|---|---|
+| `/api/auth/login` | POST | Credenciales email/password → access token (body) + refresh token (cookie) |
+| `/api/auth/refresh` | POST | Cookie refresh token → nuevo access token (body) + nuevo refresh token (cookie rotado) |
+| `/api/auth/logout` | POST | Cookie refresh token → revoca token en BD + limpia cookie (Max-Age=0) |
+| `/api/auth/me` | GET | Access token → info usuario actual (email, fullName, role) |
+
+### Frontend: Renovación automática (Interceptor)
+- `services/apiClient.ts` envuelve `fetch` y maneja 401:
+  1. Detecta 401 en petición autenticada
+  2. Llama a `/api/auth/refresh` (cookie se envía automáticamente con `credentials: 'include'`)
+  3. Guarda nuevo access token en `localStorage`
+  4. Reintenta petición original con nuevo token
+  5. Si refresh falla (401/403) → limpia token y redirige a `/login`
+- Prevención de condiciones de carrera: flag `isRefreshing` + cola de peticiones pendientes
+- `services/auth.ts`: `login()`, `refresh()`, `logout()`, `me()` usan `credentials: 'include'`
+
+## Patrón Fetch / Read Separation en Frontend (TD-004)
+
+**Regla obligatoria para todo componente React que consuma APIs vía `useAsync` / `fetchWithAuth`.**
+
+### Problema que previene
+Mezclar en un mismo `useEffect` la **ejecución de la petición** (`run()`) y la **lectura de la respuesta** (`data`) causa **bucles infinitos de peticiones HTTP** (DoS accidental). El incidente del 2026-11-06 saturó la BD con `GET /api/users` cada segundo por esta causa.
+
+### Patrón correcto: dos `useEffect` independientes
+
+```tsx
+// ❌ INCORRECTO — Bucle garantizado
+useEffect(() => {
+  if (usersResult.data) {
+    procesar(usersResult.data);
+  }
+  usersResult.run();
+}, [usersResult.data]); // ← data cambia al llegar respuesta → run() de nuevo → bucle
+
+// ✅ CORRECTO — Separación estricta
+
+// 1. FETCH: solo dispara la petición; depende SOLO del disparador real
+useEffect(() => {
+  if (!userEmail) return;       // disparador: login/logout, navegación, etc.
+  void usersResult.run();       // usa .run (useCallback estable), NO el objeto result
+}, [userEmail, usersResult.run]);
+
+// 2. READ: solo lee y procesa data; NUNCA llama a run()
+useEffect(() => {
+  if (!usersResult.data) return;
+  const user = usersResult.data.users.find(u => u.email === userEmail);
+  setCurrentUser(user);
+}, [usersResult.data, userEmail]); // ✅ reacciona a data, no re-dispara fetch
+```
+
+### Tabla de referencia rápida
+
+| ❌ Evita como dependencia de `useEffect` que llama a `run()` | ✅ Usa en su lugar |
+|-------------------------------------------------------------|-------------------|
+| `result` (objeto completo de `useAsync`)                    | `result.run` (memoizado por `useCallback`) |
+| `result.data`                                               | Separar en dos effects: fetch + read |
+| `() => fn()` inline                                         | `useCallback(fn, [])` fuera del effect |
+| `result.loading`, `result.error` (si dispara `run()`)       | No usar como disparadores de fetch |
+
+### Reglas de oro
+
+1. **Un `useEffect` = una responsabilidad**: o dispara fetch, o lee data. Nunca ambas.
+2. **`result.run` es estable**: es `useCallback(() => ..., [])`. Úsalo como dependencia del effect de FETCH.
+3. **El efecto de FETCH depende de eventos reales**: cambio de ruta, login, click del usuario, `userEmail`, etc. **Nunca de `data`**.
+4. **El efecto de READ no tiene efectos colaterales**: solo deriva estado local, muestra UI, navega (si es error 404/403). No llama a `run()`, `mutate()`, `fetch()`.
+
+### Dónde aplicar
+
+- Todo componente que use `useAsync` / `hooks/useAsync.ts`
+- Todo componente que use `services/apiClient.ts` directo
+- Páginas: `UsersPage`, `RolesPage`, `DashboardPage`, `SystemStatusPage`, etc.
+- Layouts: `DashboardLayout` (resolución de `currentUserId`)

@@ -91,6 +91,57 @@ Flowable OSS 8.0.0 requiere Spring Boot 4 / Framework 7 (se retiró el soporte p
 - El proceso BPMN de demostración `demoReview` es la prueba técnica de toda la cadena; mantener `src/main/resources/processes/` como la ubicación de las definiciones de procesos.
 - La configuración de la BD se realiza únicamente por variables de entorno (`DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD`); nunca hardcodear credenciales o secretos.
 
+## Convenciones Frontend — Patrón Fetch / Read Separation (TD-004)
+
+**OBLIGATORIO para todo agente que cree o modifique componentes React que consuman APIs.**
+
+### Regla
+**Nunca mezclar en un mismo `useEffect` la ejecución de la petición (`run()`) y la lectura de la respuesta (`data`).**  
+Usar **dos `useEffect` separados**: uno para FETCH (disparar), otro para READ (procesar).
+
+### Ejemplo obligatorio
+
+```tsx
+// ❌ PROHIBIDO — Causa bucle infinito (DoS)
+useEffect(() => {
+  if (result.data) { /* ... */ }
+  result.run();
+}, [result.data]);
+
+// ✅ REQUERIDO — Separación estricta
+
+// 1. FETCH: solo dispara; depende de evento real (userEmail, ruta, click, etc.)
+useEffect(() => {
+  if (!trigger) return;
+  void result.run();           // usa .run (useCallback estable)
+}, [trigger, result.run]);
+
+// 2. READ: solo lee data; NUNCA llama a run()
+useEffect(() => {
+  if (!result.data) return;
+  // procesar datos, derivar estado, navegar si error 404/403
+}, [result.data, trigger]);
+```
+
+### Referencia rápida para code review
+
+| ❌ Rechazar si el effect que llama a `run()` depende de: | ✅ Aprobar si usa: |
+|---------------------------------------------------------|-------------------|
+| `result` (objeto completo)                              | `result.run`      |
+| `result.data`                                           | Dos effects separados |
+| `result.loading` / `result.error`                       | Disparador real (props, router, user action) |
+| Función inline `() => ...`                              | `useCallback` fuera |
+
+### Dónde aplicar
+- `hooks/useAsync.ts` y componentes que lo usen
+- `services/apiClient.ts` llamadas directas
+- Páginas: `UsersPage`, `RolesPage`, `DashboardPage`, `SystemStatusPage`, `LoginPage`
+- Layouts: `DashboardLayout`
+
+> Documentación completa: `docs/architecture.md` → sección "Patrón Fetch / Read Separation en Frontend (TD-004)"
+
+---
+
 ## Preferencias de comunicación
 
 - **Idioma**: Español neutral, sin regionalismos ni acentos.
