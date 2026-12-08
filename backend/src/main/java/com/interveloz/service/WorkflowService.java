@@ -4,9 +4,9 @@ import java.util.List;
 import java.util.Map;
 
 import com.interveloz.dto.CompleteTaskResponse;
+import com.interveloz.dto.FlowableTaskDto;
 import com.interveloz.dto.ProcessDefinitionDto;
 import com.interveloz.dto.StartProcessResponse;
-import com.interveloz.dto.TaskDto;
 
 /**
  * Contract for the workflow-facing operations validated by the stage 1 demo
@@ -23,7 +23,7 @@ public interface WorkflowService {
      */
     StartProcessResponse startProcess(String processKey, Map<String, Object> variables);
 
-    List<TaskDto> listActiveTasks();
+    List<FlowableTaskDto> listActiveTasks();
 
     /**
      * Completes the given task with the provided variables;

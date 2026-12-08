@@ -1,20 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getTasks, type TaskDto } from '../services/api';
+import { getWorkflowTasks, type WorkflowTaskDto } from '../services/api';
 
 /**
- * Hook to poll user tasks from /api/tasks endpoint.
+ * Hook to poll user workflow tasks from /api/workflow/tasks endpoint (Flowable).
  *
  * @param intervalMs - Polling interval in milliseconds (default: 30000 = 30s)
  * @returns { tasks, pendingTasks, loading, error, refetch }
  */
 export function useTasks(intervalMs = 30000) {
-  const [tasks, setTasks] = useState<TaskDto[]>([]);
+  const [tasks, setTasks] = useState<WorkflowTaskDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   const fetchTasks = useCallback(async () => {
     try {
-      const response = await getTasks();
+      const response = await getWorkflowTasks();
       setTasks(response ?? []);
       setError(null);
     } catch (err) {

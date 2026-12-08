@@ -1,24 +1,36 @@
 import type {
   ApiError,
+  AreaDto,
   AssignPermissionsRequest,
   AssignUserRoleRequest,
   BulkActionRequest,
   BulkActionResult,
   ChangePasswordRequest,
   CompleteTaskResponse,
+  CreateAreaRequest,
   CreateRoleRequest,
+  CreateTaskRequest,
   CreateUserRequest,
   HealthResponse,
+  HeatmapDayDto,
+  PaginatedTaskResponse,
   PermissionDto,
   ProcessDefinition,
   RoleDto,
   StartProcessResponse,
   TaskDto,
+  TaskFilterRequest,
+  TaskSummaryDto,
+  UpdateAreaRequest,
   UpdateRoleRequest,
+  UpdateTaskRequest,
+  UpdateTaskStatusRequest,
   UpdateUserRequest,
+  UserAreaAssignmentDto,
   UserDto,
   UserListRequest,
   UserListResponse,
+  WorkflowTaskDto,
 } from '../types/api';
 
 import { fetchWithAuth } from './apiClient';
@@ -52,7 +64,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
 }
 
 export { type HealthResponse } from '../types/api';
-export { type TaskDto } from '../types/api';
+export { type TaskDto, type WorkflowTaskDto } from '../types/api';
 
 /** `GET /api/health` → `{"status":"UP","components":{"database":"UP",...}}`. */
 export function getHealth(): Promise<HealthResponse> {
@@ -77,17 +89,17 @@ export function startProcess(
   });
 }
 
-/** `GET /api/tasks` → active user tasks. */
-export function getTasks(): Promise<TaskDto[]> {
-  return apiRequest<{ tasks: TaskDto[] }>('/api/tasks').then((body) => body.tasks);
+/** `GET /api/workflow/tasks` → active user tasks (Flowable). */
+export function getWorkflowTasks(): Promise<WorkflowTaskDto[]> {
+  return apiRequest<{ tasks: WorkflowTaskDto[] }>('/api/workflow/tasks').then((body) => body.tasks);
 }
 
-/** `POST /api/tasks/{taskId}/complete` with body `{"variables":{...}}`. */
-export function completeTask(
+/** `POST /api/workflow/tasks/{taskId}/complete` with body `{"variables":{...}}`. */
+export function completeWorkflowTask(
   taskId: string,
   variables?: Record<string, unknown>,
 ): Promise<CompleteTaskResponse> {
-  return apiRequest<CompleteTaskResponse>(`/api/tasks/${encodeURIComponent(taskId)}/complete`, {
+  return apiRequest<CompleteTaskResponse>(`/api/workflow/tasks/${encodeURIComponent(taskId)}/complete`, {
     method: 'POST',
     body: JSON.stringify({ variables: variables ?? {} }),
   });
@@ -219,4 +231,162 @@ export function assignUserRole(id: string, request: AssignUserRoleRequest): Prom
 /** `GET /api/users/{id}/role` → get user's current role ID (null if none). */
 export function getUserRole(id: string): Promise<string | null> {
   return apiRequest<string | null>(`/api/users/${encodeURIComponent(id)}/role`);
+}
+
+/* ────────────────── Areas API ────────────────── */
+
+/** `GET /api/areas` → list all areas. */
+export function getAreas(): Promise<AreaDto[]> {
+  return apiRequest<AreaDto[]>('/api/areas');
+}
+
+/** `GET /api/areas/enabled` → list all enabled areas. */
+export function getEnabledAreas(): Promise<AreaDto[]> {
+  return apiRequest<AreaDto[]>('/api/areas/enabled');
+}
+
+/** `GET /api/areas/{id}` → get area by ID. */
+export function getArea(id: string): Promise<AreaDto> {
+  return apiRequest<AreaDto>(`/api/areas/${encodeURIComponent(id)}`);
+}
+
+/** `POST /api/areas` → create area. */
+export function createArea(request: CreateAreaRequest): Promise<AreaDto> {
+  return apiRequest<AreaDto>('/api/areas', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `PUT /api/areas/{id}` → update area. */
+export function updateArea(id: string, request: UpdateAreaRequest): Promise<AreaDto> {
+  return apiRequest<AreaDto>(`/api/areas/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `DELETE /api/areas/{id}` → delete area. */
+export function deleteArea(id: string): Promise<void> {
+  return apiRequest<void>(`/api/areas/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+/** `GET /api/areas/{id}/users` → get user assignments for area. */
+export function getAreaUserAssignments(id: string): Promise<UserAreaAssignmentDto[]> {
+  return apiRequest<UserAreaAssignmentDto[]>(`/api/areas/${encodeURIComponent(id)}/users`);
+}
+
+/** `POST /api/areas/{id}/users` → assign user to area. */
+export function assignUserToArea(id: string, assignment: UserAreaAssignmentDto): Promise<UserAreaAssignmentDto> {
+  return apiRequest<UserAreaAssignmentDto>(`/api/areas/${encodeURIComponent(id)}/users`, {
+    method: 'POST',
+    body: JSON.stringify(assignment),
+  });
+}
+
+/** `DELETE /api/areas/{id}/users/{userId}` → remove user from area. */
+export function removeUserFromArea(id: string, userId: string): Promise<void> {
+  return apiRequest<void>(`/api/areas/${encodeURIComponent(id)}/users/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+  });
+}
+
+/** `GET /api/areas/my-areas` → get areas for current user. */
+export function getMyAreas(): Promise<AreaDto[]> {
+  return apiRequest<AreaDto[]>('/api/areas/my-areas');
+}
+
+/* ────────────────── Tasks API ────────────────__ */
+
+/** `GET /api/tasks` → paginated, filterable, sortable task list. */
+export function getTasksFiltered(filter: TaskFilterRequest): Promise<PaginatedTaskResponse> {
+  const params = new URLSearchParams();
+  if (filter.statuses?.length) filter.statuses.forEach((s) => params.append('statuses', s));
+  if (filter.area_id) params.set('areaId', filter.area_id);
+  if (filter.assignee_id) params.set('assigneeId', filter.assignee_id);
+  if (filter.creator_id) params.set('creatorId', filter.creator_id);
+  if (filter.due_date_from) params.set('dueDateFrom', filter.due_date_from);
+  if (filter.due_date_to) params.set('dueDateTo', filter.due_date_to);
+  if (filter.completed_only !== undefined) params.set('completedOnly', String(filter.completed_only));
+  if (filter.overdue_only !== undefined) params.set('overdueOnly', String(filter.overdue_only));
+  if (filter.object_type) params.set('objectType', filter.object_type);
+  if (filter.object_id) params.set('objectId', filter.object_id);
+  if (filter.page !== undefined) params.set('page', String(filter.page));
+  if (filter.size !== undefined) params.set('size', String(filter.size));
+  if (filter.sort_by) params.set('sortBy', filter.sort_by);
+  if (filter.sort_dir) params.set('sortDir', filter.sort_dir);
+  return apiRequest<PaginatedTaskResponse>(`/api/tasks?${params.toString()}`);
+}
+
+/** `GET /api/tasks/{id}` → get task by ID. */
+export function getTask(id: string): Promise<TaskDto> {
+  return apiRequest<TaskDto>(`/api/tasks/${encodeURIComponent(id)}`);
+}
+
+/** `POST /api/tasks` → create task. */
+export function createTask(request: CreateTaskRequest): Promise<TaskDto> {
+  return apiRequest<TaskDto>('/api/tasks', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `PUT /api/tasks/{id}` → update task. */
+export function updateTask(id: string, request: UpdateTaskRequest): Promise<TaskDto> {
+  return apiRequest<TaskDto>(`/api/tasks/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `PATCH /api/tasks/{id}/status` → update task status. */
+export function updateTaskStatus(id: string, request: UpdateTaskStatusRequest): Promise<TaskDto> {
+  return apiRequest<TaskDto>(`/api/tasks/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify(request),
+  });
+}
+
+/** `DELETE /api/tasks/{id}` → delete task. */
+export function deleteTask(id: string): Promise<void> {
+  return apiRequest<void>(`/api/tasks/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+/** `GET /api/tasks/my-tasks` → get tasks assigned to current user. */
+export function getMyTasks(ascending: boolean = true): Promise<TaskSummaryDto[]> {
+  return apiRequest<TaskSummaryDto[]>(`/api/tasks/my-tasks?ascending=${ascending}`);
+}
+
+/** `GET /api/tasks/my-tasks/open` → get open tasks assigned to current user. */
+export function getMyOpenTasks(ascending: boolean = true): Promise<TaskSummaryDto[]> {
+  return apiRequest<TaskSummaryDto[]>(`/api/tasks/my-tasks/open?ascending=${ascending}`);
+}
+
+/** `GET /api/tasks/my-tasks/count-open` → count open tasks assigned to current user. */
+export function countMyOpenTasks(): Promise<number> {
+  return apiRequest<number>('/api/tasks/my-tasks/count-open');
+}
+
+/** `GET /api/tasks/my-tasks/overdue-count` → count overdue tasks assigned to current user. */
+export function countMyOverdueTasks(): Promise<number> {
+  return apiRequest<number>('/api/tasks/my-tasks/overdue-count');
+}
+
+/** `GET /api/tasks/by-object?objectType=...&objectId=...` → get tasks by object. */
+export function getTasksByObject(objectType: string, objectId: string): Promise<TaskDto[]> {
+  return apiRequest<TaskDto[]>(`/api/tasks/by-object?objectType=${encodeURIComponent(objectType)}&objectId=${encodeURIComponent(objectId)}`);
+}
+
+/** `GET /api/tasks/heatmap?year=...&month=...` → get heatmap data for current user. */
+export function getHeatmap(year: number, month: number): Promise<HeatmapDayDto[]> {
+  return apiRequest<HeatmapDayDto[]>(`/api/tasks/heatmap?year=${year}&month=${month}`);
+}
+
+/** `GET /api/tasks/flowable/{flowableTaskId}` → get task by Flowable task ID. */
+export function getTaskByFlowableId(flowableTaskId: string): Promise<TaskDto | null> {
+  return apiRequest<TaskDto | null>(`/api/tasks/flowable/${encodeURIComponent(flowableTaskId)}`);
 }

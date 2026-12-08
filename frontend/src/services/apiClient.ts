@@ -1,10 +1,18 @@
 const TOKEN_KEY = 'interveloz_jwt';
 
+// Flag to prevent concurrent refresh attempts
+let isRefreshing = false;
+let pendingRequests: Array<(token: string) => void> = [];
+
 /**
- * Global fetch wrapper with 403 handling.
+ * Global fetch wrapper with 401/403 handling and automatic token refresh.
  * All API calls should use this instead of raw `fetch`.
  */
 export async function fetchWithAuth<T>(path: string, init?: RequestInit): Promise<T> {
+  return fetchWithAuthInternal<T>(path, init, false);
+}
+
+async function fetchWithAuthInternal<T>(path: string, init?: RequestInit, isRetry = false): Promise<T> {
   const headers = new Headers(init?.headers);
   if (init?.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -16,7 +24,8 @@ export async function fetchWithAuth<T>(path: string, init?: RequestInit): Promis
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(path, { ...init, headers });
+  // Include credentials to send/receive httpOnly cookies
+  const response = await fetch(path, { ...init, headers, credentials: 'include' });
 
   // Handle 403 Forbidden - redirect to /403 page
   if (response.status === 403) {
@@ -28,6 +37,21 @@ export async function fetchWithAuth<T>(path: string, init?: RequestInit): Promis
     }
     // Throw to stop further processing
     throw new Error('Forbidden: Insufficient permissions');
+  }
+
+  // Handle 401 Unauthorized - try to refresh token and retry
+  if (response.status === 401 && !isRetry) {
+    const newToken = await attemptTokenRefresh();
+    if (newToken) {
+      // Retry the original request with the new token
+      return fetchWithAuthInternal<T>(path, init, true);
+    }
+    // Refresh failed - clear token and redirect to login
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(TOKEN_KEY);
+      window.location.replace('/login');
+    }
+    throw new Error('Session expired. Please log in again.');
   }
 
   if (!response.ok) {
@@ -49,6 +73,46 @@ export async function fetchWithAuth<T>(path: string, init?: RequestInit): Promis
   }
 
   return (await response.json()) as T;
+}
+
+async function attemptTokenRefresh(): Promise<string | null> {
+  // If already refreshing, wait for the ongoing refresh
+  if (isRefreshing) {
+    return new Promise((resolve) => {
+      pendingRequests.push(resolve);
+    });
+  }
+
+  isRefreshing = true;
+
+  try {
+    const response = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = (await response.json()) as { accessToken: string };
+    const newToken = data.accessToken;
+
+    // Store new access token
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(TOKEN_KEY, newToken);
+    }
+
+    // Resolve all pending requests with the new token
+    pendingRequests.forEach((resolve) => resolve(newToken));
+    pendingRequests = [];
+
+    return newToken;
+  } catch {
+    return null;
+  } finally {
+    isRefreshing = false;
+  }
 }
 
 /**

@@ -147,3 +147,63 @@ useEffect(() => {
 - **Idioma**: Español neutral, sin regionalismos ni acentos.
 - **Artefactos tecnicos**: Espanol neutral sin acentos (codigo, comentarios, UI, documentacion, commits, pruebas).
 - Toda la comunicacion con el usuario debe ser en espanol neutral sin acentos.
+
+---
+
+## Reglas de Verificación Estricta (OBLIGATORIAS)
+
+Estas reglas evitan el error de asumir que algo funciona sin trazar la cadena completa.
+
+### 1. Trazabilidad completa antes de afirmar "funciona"
+**NUNCA digas que una funcionalidad está implementada o que un permiso funciona sin haber verificado la cadena completa:**
+
+```
+Base de Datos → Repository → Service → Security Config → Filter → UserDetails → Authorities → @PreAuthorize → Controller
+```
+
+Si falta **cualquier eslabón**, la funcionalidad **NO funciona**. No asumas. Verifica cada paso con evidencia (grep, logs, queries, requests reales).
+
+### 2. Prohibido asumir por presencia parcial
+- ❌ "El permiso está en la BD y el controlador tiene @PreAuthorize → funciona"
+- ❌ "El JWT tiene el claim permissions → Spring Security lo usa"
+- ✅ Verificar: `AuthService.loadUserByUsername()` **carga autoridades reales** desde BD
+- ✅ Verificar: `JwtAuthenticationFilter` **pasa authorities** al SecurityContext
+- ✅ Verificar: Request real con token nuevo devuelve 200, no 403
+
+### 3. Spring Security: authorities ≠ JWT claims
+Spring Security **ignora** el claim `"permissions"` del JWT para `@PreAuthorize("hasAuthority(...)")`.
+Solo usa `UserDetails.getAuthorities()`. Si `AuthService` hardcodea `.authorities("USER")`, **todos los permisos granulares fallan** aunque el JWT los tenga.
+
+### 4. Verificación con evidencia ejecutable
+Antes de cerrar una tarea o decir "listo":
+- Ejecutar el request real (curl, Postman, UI) con token **recién generado** (login fresco)
+- Confirmar código de respuesta y comportamiento esperado
+- Si es permiso: probar con usuario que LO tiene y usuario que NO lo tiene
+
+### 5. Cero mentiras, cero excusas
+- Si no verificaste la cadena completa: **di "no verifiqué X, lo hago ahora"**
+- Si asumiste y fallaste: **reconoce el error exacto**, no culpes al plan, a la lista de tareas, ni al usuario
+- El usuario no tiene por qué auditar tu trabajo; tú debes entregarlo verificado
+
+---
+
+## Protocolo de Inicio Obligatorio
+
+**Al iniciar CUALQUIER sesión en este repositorio:**
+
+1. **Leer completo `AGENTS.md`** (este archivo) — no saltarse secciones
+2. **Leer `docs/process/development-model.md`** — norma vinculante
+3. **Leer `docs/process/workflow.md`** — mapa operativo del arnés
+4. **Verificar estado real** con `git status`, `docker compose ps`, `mem_context` (Engram)
+5. **Solo entonces** responder al usuario o empezar trabajo
+
+No hay "empezar a trabajar y luego leer". **Leer primero, trabajar después.**
+
+---
+
+## Cumplimiento Estricto de Instrucciones del Usuario
+
+- Las instrucciones del usuario en la conversación **tienen prioridad** sobre cualquier default del agente
+- Si el usuario dice "verifica X", se verifica X **con evidencia**, no se asume
+- Si el usuario dice "no me mientas", se entiende como: **trazabilidad completa obligatoria, cero asumidos**
+- Cualquier desviación se reconoce inmediatamente y se corrige

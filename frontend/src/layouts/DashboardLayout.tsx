@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Outlet, useLocation, Link } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import { TaskDropdown } from '../components/TaskDropdown';
+import { CalendarHeatmap } from '../components/CalendarHeatmap';
 import { UserMenuDropdown } from '../components/UserMenuDropdown';
 import { UserModal } from '../components/UserModal';
 import { changePassword, getUsers, getRoles } from '../services/api';
@@ -46,6 +47,16 @@ const navItems: NavItem[] = [
       </svg>
     ),
     permission: Permissions.DASHBOARD_ACCESO,
+  },
+  {
+    label: 'Tareas',
+    path: '/tareas',
+    icon: (
+      <svg className="nav-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+      </svg>
+    ),
+    permission: Permissions.TAREAS_ACCESO,
   },
   {
     label: 'Estado del Sistema',
@@ -96,6 +107,7 @@ export function DashboardLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [taskDropdownOpen, setTaskDropdownOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [calendarDropdownOpen, setCalendarDropdownOpen] = useState(false);
   const [passwordSelfModalOpen, setPasswordSelfModalOpen] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [userName, setUserName] = useState<string>('Usuario');
@@ -103,7 +115,9 @@ export function DashboardLayout() {
   const [userRoleName, setUserRoleName] = useState<string | null>(null);
   const taskDropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const calendarDropdownRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Obtener datos del usuario autenticado desde /api/auth/me
   const meResult = useAsync<MeResponse>(() => me(), true);
@@ -171,15 +185,22 @@ export function DashboardLayout() {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
       }
+      if (calendarDropdownRef.current && !calendarDropdownRef.current.contains(e.target as Node)) {
+        setCalendarDropdownOpen(false);
+      }
     }
-    if (taskDropdownOpen || userMenuOpen) {
+    if (taskDropdownOpen || userMenuOpen || calendarDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [taskDropdownOpen, userMenuOpen]);
+  }, [taskDropdownOpen, userMenuOpen, calendarDropdownOpen]);
 
   function toggleUserMenu(): void {
     setUserMenuOpen((prev) => !prev);
+  }
+
+  function toggleCalendarDropdown(): void {
+    setCalendarDropdownOpen((prev) => !prev);
   }
 
   function openPasswordSelfModal(): void {
@@ -362,12 +383,30 @@ export function DashboardLayout() {
             {/* Estados sistema - dinámicos desde /api/health via SystemStatusCompact */}
             <SystemStatusCompact />
 
-            {/* Widget fecha */}
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-full text-slate-700 text-sm font-medium border border-slate-100">
-              <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span>{currentDate}</span>
+            {/* Widget fecha con dropdown de calendario */}
+            <div className="hidden lg:flex items-center gap-3">
+              <div className="relative" ref={calendarDropdownRef}>
+                <button
+                  onClick={toggleCalendarDropdown}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-full text-slate-700 text-sm font-medium border border-slate-100 hover:bg-slate-100 hover:border-slate-200 transition-colors cursor-pointer"
+                  aria-label="Calendario"
+                  aria-expanded={calendarDropdownOpen}
+                  aria-haspopup="true"
+                >
+                  <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span>{currentDate}</span>
+                  <svg className={`w-3 h-3 text-slate-400 transition-transform ${calendarDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                {calendarDropdownOpen && (
+                  <div className="absolute right-0 top-full mt-2 z-50">
+                    <CalendarHeatmap compact showMonthLabel />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
@@ -387,7 +426,11 @@ export function DashboardLayout() {
                   )}
                 </button>
                 <div ref={taskDropdownRef}>
-                  <TaskDropdown open={taskDropdownOpen} onClose={() => setTaskDropdownOpen(false)} />
+                  <TaskDropdown
+                    open={taskDropdownOpen}
+                    onClose={() => setTaskDropdownOpen(false)}
+                    onNavigate={() => { setTaskDropdownOpen(false); navigate('/tareas'); }}
+                  />
                 </div>
               </div>
 

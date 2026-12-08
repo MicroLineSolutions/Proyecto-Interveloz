@@ -14,8 +14,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import com.interveloz.dto.CompleteTaskResponse;
+import com.interveloz.dto.FlowableTaskDto;
 import com.interveloz.dto.StartProcessResponse;
-import com.interveloz.dto.TaskDto;
 import com.interveloz.workflow.WorkflowKeys;
 
 /**
@@ -42,18 +42,18 @@ class WorkflowServiceIntegrationTest {
         assertNotNull(started.instanceId());
         assertEquals(WorkflowKeys.DEMO_REVIEW_PROCESS_KEY, started.processKey());
 
-        List<TaskDto> tasks = workflowService.listActiveTasks();
+        List<FlowableTaskDto> tasks = workflowService.listActiveTasks();
         assertEquals(1, tasks.size());
-        TaskDto task = tasks.get(0);
+        FlowableTaskDto task = tasks.get(0);
         assertEquals(started.instanceId(), task.processInstanceId());
         assertEquals("Review request", task.name());
         assertEquals(WorkflowKeys.DEMO_REVIEW_PROCESS_KEY, task.processKey());
 
         CompleteTaskResponse completed = workflowService.completeTask(
-            task.taskId(),
+            task.id(),
             Map.of("approved", true)
         );
-        assertEquals(task.taskId(), completed.taskId());
+        assertEquals(task.id(), completed.taskId());
         assertTrue(completed.completed());
         assertTrue(completed.processEnded());
 

@@ -17,18 +17,21 @@ import java.util.UUID;
 public class JwtUtil {
 
     private final SecretKey key;
-    private final long expirationMs;
+    private final long accessExpirationMs;
+    private final long refreshExpirationMs;
 
     public JwtUtil(
             @Value("${app.jwt.secret:interveloz-dev-secret-change-in-production}") String secret,
-            @Value("${app.jwt.expiration-ms:86400000}") long expirationMs) {
+            @Value("${app.jwt.access-expiration-ms:900000}") long accessExpirationMs,
+            @Value("${app.jwt.refresh-expiration-ms:604800000}") long refreshExpirationMs) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        this.expirationMs = expirationMs;
+        this.accessExpirationMs = accessExpirationMs;
+        this.refreshExpirationMs = refreshExpirationMs;
     }
 
-    public String generateToken(String email, String fullName, List<String> permissions) {
+    public String generateAccessToken(String email, String fullName, List<String> permissions) {
         Instant now = Instant.now();
-        Instant expiry = now.plusMillis(expirationMs);
+        Instant expiry = now.plusMillis(accessExpirationMs);
         return Jwts.builder()
                 .subject(email)
                 .claim("fullName", fullName)
@@ -38,6 +41,19 @@ public class JwtUtil {
                 .expiration(Date.from(expiry))
                 .signWith(key)
                 .compact();
+    }
+
+    // Alias for backward compatibility
+    public String generateToken(String email, String fullName, List<String> permissions) {
+        return generateAccessToken(email, fullName, permissions);
+    }
+
+    public long getAccessExpirationMs() {
+        return accessExpirationMs;
+    }
+
+    public long getRefreshExpirationMs() {
+        return refreshExpirationMs;
     }
 
     public boolean validateToken(String token) {

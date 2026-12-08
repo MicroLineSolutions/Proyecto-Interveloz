@@ -3,14 +3,14 @@ import { DataCard } from '../components/DataCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
 import {
-  completeTask,
+  completeWorkflowTask,
   DEMO_PROCESS_KEY,
   getHealth,
   getProcesses,
-  getTasks,
+  getWorkflowTasks,
   startProcess,
 } from '../services/api';
-import type { CompleteTaskResponse, StartProcessResponse, TaskDto } from '../types/api';
+import type { CompleteTaskResponse, StartProcessResponse, WorkflowTaskDto } from '../types/api';
 
 interface ActionState {
   running: boolean;
@@ -32,12 +32,12 @@ function toErrorMessage(error: unknown): string {
 export function IntegrationPage() {
   const health = useAsync(getHealth, true);
   const processes = useAsync(getProcesses, true);
-  const tasks = useAsync(getTasks, true);
+  const tasks = useAsync(getWorkflowTasks, true);
 
   const [startAction, setStartAction] = useState<ActionState>(idleActionState);
   const [completeAction, setCompleteAction] = useState<ActionState>(idleActionState);
 
-  const firstTask: TaskDto | undefined = tasks.data?.[0];
+  const firstTask: WorkflowTaskDto | undefined = tasks.data?.[0];
   const healthComponents = health.data ? Object.entries(health.data.components) : [];
 
   async function handleStartProcess(): Promise<void> {
@@ -66,7 +66,7 @@ export function IntegrationPage() {
     }
     setCompleteAction({ running: true, error: null, summary: null });
     try {
-      const result: CompleteTaskResponse = await completeTask(firstTask.taskId);
+      const result: CompleteTaskResponse = await completeWorkflowTask(firstTask.taskId);
       setCompleteAction({
         running: false,
         error: null,

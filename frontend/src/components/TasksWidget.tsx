@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
 import { Widget } from './Widget';
-import { getTasks } from '../services/api';
-import type { TaskDto } from '../types/api';
+import { getWorkflowTasks } from '../services/api';
+import type { WorkflowTaskDto } from '../types/api';
 import { useAsync } from '../hooks/useAsync';
 import { StatusBadge } from './StatusBadge';
 
 /**
  * TasksWidget — Dashboard widget showing the current user's assigned tasks.
  *
- * Fetches active tasks from the backend (`GET /api/tasks`) and displays up to 5
+ * Fetches active tasks from the backend (`GET /api/workflow/tasks`) and displays up to 5
  * items with name, status badge, priority, and relative creation date.
  * Includes a "Ver todas" action button and handles loading/error/empty states.
  */
 export function TasksWidget() {
-  const tasks = useAsync(getTasks, true);
+  const tasks = useAsync(getWorkflowTasks, true);
 
   const taskItems = tasks.data?.slice(0, 5) ?? [];
   const count = tasks.data?.length ?? 0;
@@ -33,7 +33,7 @@ export function TasksWidget() {
     return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
   };
 
-  const renderTaskItem = (task: TaskDto): ReactNode => (
+  const renderTaskItem = (task: WorkflowTaskDto): ReactNode => (
     <div
       key={task.taskId}
       className="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-0"

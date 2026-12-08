@@ -7,6 +7,8 @@ import { UsersPage } from './pages/UsersPage';
 import { RolesPage } from './pages/RolesPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { SystemStatusPage } from './pages/SystemStatusPage';
+import { AreasPage } from './pages/AreasPage';
+import { TasksPage } from './pages/TasksPage';
 import { me, clearToken } from './services/auth';
 
 interface PrivateRouteProps {
@@ -78,7 +80,9 @@ export default function App() {
           }
         >
           <Route index element={<DashboardPage />} />
+          <Route path="tareas" element={<TasksPage />} />
           <Route path="usuarios" element={<UsersPage />} />
+          <Route path="areas" element={<AreasPage />} />
           <Route path="roles" element={<RolesPage />} />
           <Route path="system-status" element={<SystemStatusPage />} />
         </Route>

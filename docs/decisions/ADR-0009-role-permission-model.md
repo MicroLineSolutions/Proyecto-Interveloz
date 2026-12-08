@@ -2,6 +2,7 @@
 
 - Estado: **Implementado y Verificado** (2026-11-12)
 - Alcance: Autorización y configuración de accesos
+- **Actualizado 2026-11-12 (TD-002): JWT Access Token + Refresh Token integrados**
 
 ## Contexto
 
@@ -11,7 +12,7 @@ La plataforma necesita un sistema de autorización configurable que permita:
 - Asignar un único rol por usuario para evitar contradicciones de permisos.
 - Servir como patrón replicable para todos los módulos futuros (Tareas, Procesos, Sistema, etc.).
 
-La seguridad era `permitAll` (ADR-0004). Este ADR definió el modelo de datos y API *antes* de activar enforcement real. **Enforcement activado en TD-001 (2026-11-12): `@EnableMethodSecurity` + `@PreAuthorize` en controladores + `SecurityIntegrationTest` verificado.**
+La seguridad era `permitAll` (ADR-0004). Este ADR definió el modelo de datos y API *antes* de activar enforcement real. **Enforcement activado en TD-001 (2026-11-12): `@EnableMethodSecurity` + `@PreAuthorize` en controladores + `SecurityIntegrationTest` verificado.** **JWT + Refresh Tokens implementados en TD-002 (2026-11-12): Access token 15min + Refresh token 7d con rotación y revocación en BD.**
 
 ## Decisión
 
@@ -129,6 +130,14 @@ Al crear un módulo nuevo (ej: `REPORTES`):
 - Frontend route guards + `hasPermission()` hook (pendiente frontend sync).
 - **Tests de integración**: `SecurityIntegrationTest` valida 200/201/204 para autorizados, 403 Forbidden para permisos faltantes, 401 Unauthorized para sin token.
 
+### 12. Integración JWT + Refresh Tokens (TD-002)
+
+- **Access Token (JWT)**: Contiene `permissions[]` con códigos de permiso del usuario (desde `RolePermission` → `Permission.code`). Expiración 15 min.
+- **Refresh Token (opaque)**: Rotación en cada uso, revocación en BD, detección de reutilización.
+- **Login flow**: `/api/auth/login` valida credenciales → obtiene permisos del rol del usuario → genera token pair (access + refresh).
+- **Refresh flow**: `/api/auth/refresh` valida refresh token en BD → obtiene usuario → regenera permissions desde rol actual → emite nuevo token pair.
+- **Permisos en token**: Se obtienen dinámicamente en login/refresh desde `RolePermissionRepository` → reflejan cambios de rol/permisos en próximo refresh (máx 15 min cache en access token).
+
 ## Consecuencias
 
 - **Ventajas**: Modelo único, extensible, evita contradicciones (1 rol/usuario), UI clara (acceso + acciones), replicable.
@@ -137,5 +146,5 @@ Al crear un módulo nuevo (ej: `REPORTES`):
 
 ## Referencias
 
-- ADR-0004: Security Stateless PermitAll (estado actual).
+- ADR-0004: Security Stateless PermitAll (estado actual con JWT).
 - ADR-0001: Separación frontend/backend (contrato API).

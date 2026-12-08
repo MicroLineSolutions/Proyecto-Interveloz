@@ -4,8 +4,11 @@ import com.interveloz.dto.ApiError;
 import com.interveloz.dto.ChangePasswordRequest;
 import com.interveloz.security.JwtUtil;
 import com.interveloz.service.AuthService;
+import com.interveloz.service.TokenService;
 import com.interveloz.service.UserService;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,16 +33,18 @@ public class AuthController {
     private final JwtUtil jwtUtil;
     private final AuthService authService;
     private final UserService userService;
+    private final TokenService tokenService;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtUtil jwtUtil, AuthService authService, UserService userService) {
+    public AuthController(AuthenticationManager authenticationManager, JwtUtil jwtUtil, AuthService authService, UserService userService, TokenService tokenService) {
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.authService = authService;
         this.userService = userService;
+        this.tokenService = tokenService;
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.email(), request.password())
@@ -47,8 +52,13 @@ public class AuthController {
             UserDetails userDetails = (UserDetails) authentication.getPrincipal();
             var user = authService.findByEmail(userDetails.getUsername());
             List<String> permissions = userService.getUserPermissions(user.getId());
-            String token = jwtUtil.generateToken(user.getEmail(), user.getFullName(), permissions);
-            return ResponseEntity.ok(new LoginResponse(token));
+            
+            TokenService.TokenPair tokenPair = tokenService.generateTokenPair(user, permissions);
+            
+            // Set refresh token as httpOnly cookie
+            setRefreshTokenCookie(httpResponse, tokenPair.refreshToken(), jwtUtil.getRefreshExpirationMs());
+            
+            return ResponseEntity.ok(new LoginResponse(tokenPair.accessToken()));
         } catch (DisabledException | LockedException e) {
             return ResponseEntity.status(401).body(new ApiError(
                     java.time.Instant.now().toString(),
@@ -66,6 +76,107 @@ public class AuthController {
                     httpRequest.getRequestURI()
             ));
         }
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(@RequestBody(required = false) RefreshRequest request, 
+                                      HttpServletRequest httpRequest, 
+                                      HttpServletResponse httpResponse) {
+        // Get refresh token from cookie or request body
+        String refreshToken = extractRefreshToken(request, httpRequest);
+        
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return ResponseEntity.status(401).body(new ApiError(
+                    java.time.Instant.now().toString(),
+                    401,
+                    "Unauthorized",
+                    "Refresh token requerido",
+                    httpRequest.getRequestURI()
+            ));
+        }
+
+        try {
+            // Rotate refresh token (TokenService fetches user permissions internally)
+            TokenService.TokenPair tokenPair = tokenService.rotateRefreshToken(refreshToken);
+            
+            // Set new refresh token as httpOnly cookie
+            setRefreshTokenCookie(httpResponse, tokenPair.refreshToken(), jwtUtil.getRefreshExpirationMs());
+            
+            return ResponseEntity.ok(new RefreshResponse(tokenPair.accessToken()));
+        } catch (IllegalArgumentException e) {
+            // Clear cookie on invalid token
+            clearRefreshTokenCookie(httpResponse);
+            return ResponseEntity.status(401).body(new ApiError(
+                    java.time.Instant.now().toString(),
+                    401,
+                    "Unauthorized",
+                    e.getMessage(),
+                    httpRequest.getRequestURI()
+            ));
+        }
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestBody(required = false) RefreshRequest request,
+                                     HttpServletRequest httpRequest,
+                                     HttpServletResponse httpResponse) {
+        String refreshToken = extractRefreshToken(request, httpRequest);
+        
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            tokenService.revokeRefreshToken(refreshToken);
+        }
+        
+        // Clear refresh token cookie
+        clearRefreshTokenCookie(httpResponse);
+        
+        return ResponseEntity.noContent().build();
+    }
+
+    private String extractRefreshToken(RefreshRequest request, HttpServletRequest httpRequest) {
+        // First try request body
+        if (request != null && request.refreshToken() != null && !request.refreshToken().isBlank()) {
+            return request.refreshToken();
+        }
+        // Then try cookie from getCookies()
+        Cookie[] cookies = httpRequest.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if ("refreshToken".equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+        }
+        // Fallback: parse Cookie header directly (needed for MockMvc tests)
+        String cookieHeader = httpRequest.getHeader("Cookie");
+        if (cookieHeader != null) {
+            for (String cookie : cookieHeader.split(";")) {
+                String trimmed = cookie.trim();
+                if (trimmed.startsWith("refreshToken=")) {
+                    return trimmed.substring("refreshToken=".length());
+                }
+            }
+        }
+        return null;
+    }
+
+    private void setRefreshTokenCookie(HttpServletResponse response, String refreshToken, long expirationMs) {
+        Cookie cookie = new Cookie("refreshToken", refreshToken);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(false); // Set to true in production with HTTPS
+        cookie.setPath("/api/auth");
+        cookie.setMaxAge((int) (expirationMs / 1000));
+        cookie.setAttribute("SameSite", "Strict");
+        response.addCookie(cookie);
+    }
+
+    private void clearRefreshTokenCookie(HttpServletResponse response) {
+        Cookie cookie = new Cookie("refreshToken", "");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(false);
+        cookie.setPath("/api/auth");
+        cookie.setMaxAge(0);
+        cookie.setAttribute("SameSite", "Strict");
+        response.addCookie(cookie);
     }
 
     @GetMapping("/me")
@@ -129,5 +240,7 @@ public class AuthController {
 
     public record LoginRequest(String email, String password) {}
     public record LoginResponse(String token) {}
+    public record RefreshRequest(String refreshToken) {}
+    public record RefreshResponse(String accessToken) {}
     public record MeResponse(String id, String email, String fullName, String roleId, String roleName) {}
 }

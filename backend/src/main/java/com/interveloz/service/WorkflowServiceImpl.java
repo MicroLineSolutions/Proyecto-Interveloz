@@ -13,9 +13,9 @@ import org.flowable.task.api.Task;
 import org.springframework.stereotype.Service;
 
 import com.interveloz.dto.CompleteTaskResponse;
+import com.interveloz.dto.FlowableTaskDto;
 import com.interveloz.dto.ProcessDefinitionDto;
 import com.interveloz.dto.StartProcessResponse;
-import com.interveloz.dto.TaskDto;
 import com.interveloz.exception.NotFoundException;
 
 /**
@@ -72,14 +72,14 @@ public class WorkflowServiceImpl implements WorkflowService {
     }
 
     @Override
-    public List<TaskDto> listActiveTasks() {
+    public List<FlowableTaskDto> listActiveTasks() {
         return taskService.createTaskQuery()
             .active()
             .orderByTaskCreateTime()
             .asc()
             .list()
             .stream()
-            .map(this::toTaskDto)
+            .map(this::toFlowableTaskDto)
             .toList();
     }
 
@@ -97,7 +97,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         return new CompleteTaskResponse(taskId, true, processEnded);
     }
 
-    private TaskDto toTaskDto(Task task) {
+    private FlowableTaskDto toFlowableTaskDto(Task task) {
         String processKey = null;
         if (task.getProcessDefinitionId() != null) {
             var definition = repositoryService.createProcessDefinitionQuery()
@@ -108,7 +108,8 @@ public class WorkflowServiceImpl implements WorkflowService {
         String created = task.getCreateTime() != null ? task.getCreateTime().toInstant().toString() : null;
         Integer priority = task.getPriority();
         String dueDate = task.getDueDate() != null ? task.getDueDate().toInstant().toString() : null;
-        return new TaskDto(task.getId(), task.getName(), task.getProcessInstanceId(), processKey, created, priority, dueDate);
+        Map<String, Object> variables = taskService.getVariables(task.getId());
+        return new FlowableTaskDto(task.getId(), task.getName(), task.getProcessInstanceId(), processKey, created, priority, dueDate, variables);
     }
 
     private static Map<String, Object> toMutable(Map<String, Object> variables) {

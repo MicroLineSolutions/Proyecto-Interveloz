@@ -13,6 +13,7 @@
 | TD-003 | 2026-11-12 | **Reglas de linting para useEffect**: Agregar regla ESLint `exhaustive-deps` para detectar dependencias inestables en React y prevenir bucles infinitos (incidente con useAsync) | docs/lessons-learned.md | Pendiente (analizar pros/contras antes de implementar) |
 | TD-004 | 2026-11-12 | **Estandarización patrón Fetch/Read**: Documentar separación estricta entre disparo de petición y lectura de datos en guías del repositorio | docs/lessons-learned.md | ✅ Completado (2026-11-13) |
 | TD-005 | 2026-11-12 | **WebSocket para monitoreo de salud**: Tarea S4/T4 postergada en system-status-widget.md (WebSocket en /api/health/ws para push real-time). Actualmente polling 30s | odd/tasks/system-status-widget.md | Pendiente (no urgente, evaluar implementación real) |
+| TD-006 | 2026-11-13 | **Configurabilidad de Estados y Columnas Kanban de Tareas**: Estados de tarea actualmente basados en constantes fijas (`PENDING`, `IN_PROGRESS`, `COMPLETED`). Hacer que las columnas/estados sean configurables dinámicamente por área/tablero en futuras iteraciones. | odd/tasks/gestor-tareas-base.md | Pendiente |
 
 ---
 

@@ -26,8 +26,8 @@ export interface StartProcessResponse {
   startedAt: string;
 }
 
-/** Entry of the `tasks` array returned by `GET /api/tasks`. */
-export interface TaskDto {
+/** Entry of the `tasks` array returned by `GET /api/workflow/tasks` (Flowable user tasks). */
+export interface WorkflowTaskDto {
   taskId: string;
   name: string;
   processInstanceId: string;
@@ -37,7 +37,7 @@ export interface TaskDto {
   dueDate?: string | null;
 }
 
-/** Body of `POST /api/tasks/{taskId}/complete` (200 on success). */
+/** Body of `POST /api/workflow/tasks/{taskId}/complete` (200 on success). */
 export interface CompleteTaskResponse {
   taskId: string;
   completed: boolean;
@@ -161,4 +161,154 @@ export interface AssignPermissionsRequest {
 /** Request para asignar rol a usuario */
 export interface AssignUserRoleRequest {
   roleId: string | null;
+}
+
+/* ────────────────── Areas API ────────────────── */
+
+export interface AreaDto {
+  id: string;
+  name: string;
+  description: string;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateAreaRequest {
+  name: string;
+  description?: string;
+}
+
+export interface UpdateAreaRequest {
+  name: string;
+  description?: string;
+  enabled?: boolean;
+}
+
+export interface UserAreaAssignmentDto {
+  userId: string;
+  areaId: string;
+}
+
+/* ────────────────── Tasks API (new task manager) ────────────────── */
+
+export interface TaskDto {
+  id: string;
+  title: string;
+  description: string;
+  status: string;
+  priority: string;
+  due_date: string | null;
+  has_time: boolean;
+  creator_id: string;
+  creator_email: string | null;
+  creator_name: string | null;
+  assignee_id: string | null;
+  assignee_email: string | null;
+  assignee_name: string | null;
+  area_id: string | null;
+  area_name: string | null;
+  object_type: string | null;
+  object_id: string | null;
+  object_url: string | null;
+  flowable_task_id: string | null;
+  process_instance_id: string | null;
+  created_at: string;
+  updated_at: string | null;
+}
+
+export interface TaskSummaryDto {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  due_date: string | null;
+  has_time: boolean;
+  object_type: string | null;
+  object_id: string | null;
+  object_url: string | null;
+  created_at: string;
+}
+
+export interface CreateTaskRequest {
+  title: string;
+  description?: string;
+  status?: string;
+  priority?: string;
+  due_date?: string | null;
+  has_time?: boolean;
+  assignee_id?: string | null;
+  area_id?: string | null;
+  object_type?: string;
+  object_id?: string;
+  object_url?: string;
+}
+
+export interface UpdateTaskRequest {
+  title: string;
+  description?: string;
+  status?: string;
+  priority?: string;
+  due_date?: string | null;
+  has_time?: boolean;
+  assignee_id?: string | null;
+  area_id?: string | null;
+  object_type?: string;
+  object_id?: string;
+  object_url?: string;
+}
+
+export interface UpdateTaskStatusRequest {
+  status: string;
+}
+
+export interface TaskFilterRequest {
+  statuses?: string[];
+  area_id?: string | null;
+  assignee_id?: string | null;
+  creator_id?: string | null;
+  due_date_from?: string | null;
+  due_date_to?: string | null;
+  completed_only?: boolean;
+  overdue_only?: boolean;
+  object_type?: string;
+  object_id?: string;
+  page?: number;
+  size?: number;
+  sort_by?: string;
+  sort_dir?: 'asc' | 'desc';
+}
+
+export interface PaginatedTaskResponse {
+  content: TaskDto[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+  first: boolean;
+  last: boolean;
+  numberOfElements: number;
+}
+
+export interface HeatmapDayDto {
+  date: string;
+  task_count: number;
+  intensity: number;
+}
+
+/* ────────────────── Workflow Tasks API (Flowable) ────────────────── */
+
+export interface FlowableTaskDto {
+  id: string;
+  name: string;
+  process_instance_id: string;
+  process_key: string;
+  created: string;
+  priority: number | null;
+  due_date: string | null;
+  variables: Record<string, unknown>;
+}
+
+export interface TasksResponse {
+  tasks: FlowableTaskDto[];
 }
